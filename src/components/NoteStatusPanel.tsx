@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import  { useEffect, useRef, useState } from "react";
 import { DismissableLayer } from "@radix-ui/react-dismissable-layer";
 import { StatusPanelSuspense } from "@/components/StatusPanelSuspense";
 import ErrorBoundary from "@/components/ErrorBoundary";

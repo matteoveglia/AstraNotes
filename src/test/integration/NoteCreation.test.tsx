@@ -1,5 +1,4 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import type { NoteStatus } from "@/types";
 
 // Mock the new FtrackPlaylistService
 vi.mock("@/services/ftrack/FtrackPlaylistService", () => ({

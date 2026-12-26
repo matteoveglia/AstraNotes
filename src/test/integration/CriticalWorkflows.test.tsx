@@ -178,7 +178,7 @@ describe("Critical Workflows Integration Tests", () => {
 
 	describe("🔧 Draft and Publishing Workflows", () => {
 		it("should save and preserve draft content", async () => {
-			const { playlist, versions, draftVersionId } =
+			const { playlist, draftVersionId } =
 				await TestScenarios.setupFtrackPlaylistWithContent();
 
 			// Verify draft was saved correctly
@@ -206,7 +206,7 @@ describe("Critical Workflows Integration Tests", () => {
 		});
 
 		it("should publish notes and update status correctly", async () => {
-			const { playlist, versions, draftVersionId } =
+			const { playlist, draftVersionId } =
 				await TestScenarios.setupFtrackPlaylistWithContent();
 
 			// Mock the publish call
@@ -237,7 +237,7 @@ describe("Critical Workflows Integration Tests", () => {
 		});
 
 		it("should clear drafts correctly", async () => {
-			const { playlist, versions, draftVersionId } =
+			const { playlist, draftVersionId } =
 				await TestScenarios.setupFtrackPlaylistWithContent();
 
 			// Clear the draft

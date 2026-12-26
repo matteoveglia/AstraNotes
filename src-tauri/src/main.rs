@@ -13,11 +13,11 @@ fn main() {
             }
         })
         .map(|dsn| {
-            sentry::init(sentry::ClientOptions {
-                dsn: Some(dsn),
-                release: sentry::release_name!(),
-                ..Default::default()
-            })
+            // ClientOptions is non-exhaustive in current sentry-rust.
+            let mut options = sentry::ClientOptions::default();
+            options.dsn = Some(dsn);
+            options.release = sentry::release_name!();
+            sentry::init(options)
         });
 
     app_lib::run();

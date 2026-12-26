@@ -267,8 +267,6 @@ export function CreatePlaylistDialog({
 		onClose();
 	};
 
-	const selectedCategory = categories.find((c) => c.id === formData.categoryId);
-
 	return (
 		<Dialog open={isOpen} onOpenChange={handleClose}>
 			<DialogContent className="sm:max-w-md">

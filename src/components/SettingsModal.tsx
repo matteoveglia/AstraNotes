@@ -28,7 +28,6 @@ import { useSettings } from "../store/settingsStore";
 import { useLabelStore } from "../store/labelStore";
 import { useThumbnailSettingsStore } from "../store/thumbnailSettingsStore";
 import { clearThumbnailCache } from "../services/thumbnailService";
-import { usePlaylistsStore } from "../store/playlistsStore";
 import { useConnectionStatus } from "../hooks/useConnectionStatus";
 import {
 	Select,

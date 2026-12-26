@@ -11,6 +11,7 @@
 
 import Dexie, { type Table } from "dexie";
 import type { AssetVersion, NoteStatus } from "@/types";
+import { draftSaveQueue } from "@/lib/draftSaveQueue";
 
 export interface NoteAttachment {
 	id: string;
@@ -20,7 +21,7 @@ export interface NoteAttachment {
 	name: string;
 	type: string;
 	size: number;
-	data?: Blob; // For browser storage
+	data?: Blob | ArrayBuffer; // Durable browser/clipboard bytes; Blob supports old records
 	previewUrl: string;
 	createdAt: number;
 	filePath?: string; // For Tauri file paths
@@ -241,6 +242,14 @@ export class AstraNotesDB extends Dexie {
 	 */
 	async clearCache(modeSwitch?: ModeSwitchReset) {
 		try {
+			// Include editors whose debounced writes have not reached IndexedDB yet.
+			// An intentional destructive clear instead cancels them before deletion.
+			if (modeSwitch?.protectLocalWork) {
+				if (!(await draftSaveQueue.flushAll()))
+					throw new LocalWorkWouldBeLostError();
+			} else {
+				await draftSaveQueue.discardAll();
+			}
 			if (modeSwitch) {
 				await this.transaction(
 					"rw",

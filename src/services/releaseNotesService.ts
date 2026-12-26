@@ -10,7 +10,8 @@ import { githubService, type GitHubRelease } from "./githubService";
 let cachedRelease: GitHubRelease | null = null;
 
 // Cache for in-flight promise
-let releasePromise: Promise<GitHubRelease> | null = null;
+let releasePromise: Promise<void> | null = null;
+let releaseFailure: Error | null = null;
 
 // Cache TTL (1 hour)
 const CACHE_TTL = 60 * 60 * 1000;
@@ -35,67 +36,46 @@ export function fetchReleaseDataSuspense(): GitHubRelease {
 		return cachedRelease;
 	}
 
-	// If fetch is in progress, throw the promise for Suspense
-	if (releasePromise) {
-		throw releasePromise;
+	// React retries a suspended render when its promise settles. Preserve a
+	// failure across those retries, otherwise an offline launch loops requests.
+	if (releaseFailure) {
+		if (cachedRelease) return cachedRelease;
+		throw releaseFailure;
 	}
 
-	// Create and cache the fetch promise
-	releasePromise = performFetch();
+	if (releasePromise) throw releasePromise;
 
-	// Handle promise resolution
-	releasePromise
-		.then((release) => {
-			// Cache results and clean up promise cache
+	const pending: Promise<void> = githubService.getLatestRelease().then(
+		(release) => {
+			// Ignore a result from a request explicitly superseded by Retry.
+			if (releasePromise !== pending) return;
 			cachedRelease = release;
 			lastFetchedAt = Date.now();
 			releasePromise = null;
-			console.debug("[ReleaseNotesService] Cached latest GitHub release data");
-		})
-		.catch((error) => {
-			// Clean up promise cache on error
+		},
+		(error: unknown) => {
+			if (releasePromise !== pending) return;
+			releaseFailure =
+				error instanceof Error
+					? error
+					: new Error("Could not load release notes");
 			releasePromise = null;
-			console.error("[ReleaseNotesService] Fetch failed:", error);
-
-			// If we have stale cached data, use it as fallback
-			if (cachedRelease) {
-				console.warn(
-					"[ReleaseNotesService] Using stale cached data due to fetch error",
-				);
-				return cachedRelease;
-			}
-
-			// Re-throw the error if no cached data available
-			throw error;
-		});
-
-	// Throw promise for Suspense to catch
-	throw releasePromise;
+			// This handler settles the Suspense promise without rejecting an
+			// unobserved chain. The next render uses stale data or throws the
+			// stored error to the dialog's ErrorBoundary.
+		},
+	);
+	releasePromise = pending;
+	throw pending;
 }
 
 /**
- * Performs the actual fetch operation
- */
-async function performFetch(): Promise<GitHubRelease> {
-	try {
-		console.debug("[ReleaseNotesService] Fetching latest GitHub release data");
-		return await githubService.getLatestRelease();
-	} catch (error) {
-		console.error("[ReleaseNotesService] Fetch operation failed:", error);
-		throw error;
-	}
-}
-
-/**
- * Force refresh the release data by clearing cache
+ * Force a fresh request, retaining any old successful release as offline fallback.
  */
 export function refreshReleaseData(): void {
-	cachedRelease = null;
 	lastFetchedAt = null;
 	releasePromise = null;
-	console.debug(
-		"[ReleaseNotesService] Cache cleared, next fetch will be fresh",
-	);
+	releaseFailure = null;
 }
 
 /**

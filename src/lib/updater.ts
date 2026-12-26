@@ -146,7 +146,7 @@ export async function checkForUpdates() {
 			}
 		} else {
 			console.log("No update available");
-			const noUpdateMessage = await message("No update available", {
+			await message("No update available", {
 				title: "AstraNotes",
 				kind: "info",
 			});

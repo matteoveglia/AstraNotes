@@ -23,7 +23,6 @@ import {
 	ChevronsUpDown,
 	ChevronLeft,
 	ChevronRight,
-	CircleSlash,
 } from "lucide-react";
 import {
 	Select,
@@ -41,12 +40,6 @@ import {
 	DropdownMenuTrigger,
 	DropdownMenuCheckboxItem,
 } from "./ui/dropdown-menu";
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipProvider,
-	TooltipTrigger,
-} from "./ui/tooltip";
 import { motion, AnimatePresence } from "motion/react";
 import { cn } from "@/lib/utils";
 import { relatedNotesClient } from "@/services/relatedNotesService";
@@ -57,7 +50,6 @@ import type {
 	ShotNote,
 	NoteLabel,
 	NoteAttachment,
-	RelatedNotesFilter,
 	RelatedNotesSortConfig,
 	NotesLoadingError,
 } from "@/types/relatedNotes";
@@ -87,18 +79,18 @@ export const RelatedNotesModal: React.FC<RelatedNotesModalProps> = ({
 	const [notes, setNotes] = useState<ShotNote[]>([]);
 	const [loading, setLoading] = useState(false);
 	const [progressiveLoading, setProgressiveLoading] = useState(false);
-	const [loadingProgress, setLoadingProgress] = useState(0);
+	const [loadingProgress] = useState(0);
 	const [error, setError] = useState<NotesLoadingError | null>(null);
 
 	// View state
-	const [viewMode, setViewMode] = useState<ViewMode>("threaded");
+	useState<ViewMode>("threaded");
 	const [searchTerm, setSearchTerm] = useState("");
 	const [authorFilter, setAuthorFilter] = useState<string[]>([]);
 	const [labelFilter, setLabelFilter] = useState<string[]>([]);
 	const [availableAuthors, setAvailableAuthors] = useState<
 		Array<{ id: string; name: string }>
 	>([]);
-	const [availableLabels, setAvailableLabels] = useState<NoteLabel[]>([]);
+	const [, setAvailableLabels] = useState<NoteLabel[]>([]);
 
 	// Pagination state
 	const [pagination, setPagination] = useState<PaginationState>({

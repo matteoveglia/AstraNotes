@@ -52,7 +52,7 @@ const NOTE_STATUS_LABELS: Record<NoteStatus, string> = {
 export const VersionFilter: React.FC<VersionFilterProps> = ({
 	selectedStatuses,
 	selectedLabels,
-	selectedVersions,
+	selectedVersions: _selectedVersions,
 	onStatusChange,
 	onLabelChange,
 	onClearFilters,
@@ -95,22 +95,6 @@ export const VersionFilter: React.FC<VersionFilterProps> = ({
 	};
 
 	// Helper function to determine text color based on background color
-	const getContrastColor = (hexColor: string) => {
-		const color = hexColor.replace("#", "");
-		const r = parseInt(color.substr(0, 2), 16);
-		const g = parseInt(color.substr(2, 2), 16);
-		const b = parseInt(color.substr(4, 2), 16);
-
-		const sRGB = [r / 255, g / 255, b / 255].map((val) => {
-			if (val <= 0.03928) {
-				return val / 12.92;
-			}
-			return ((val + 0.055) / 1.055) ** 2.4;
-		});
-
-		const luminance = 0.2126 * sRGB[0] + 0.7152 * sRGB[1] + 0.0722 * sRGB[2];
-		return luminance > 0.5 ? "#000000" : "#FFFFFF";
-	};
 
 	return (
 		<TooltipProvider>

@@ -192,154 +192,94 @@ export const NoteAttachments: React.FC<NoteAttachmentsProps> = ({
 				],
 			});
 
-			if (selected) {
-				// Process the selected files
-				const newAttachments: Attachment[] = [];
-				const _oversizedFiles: string[] = [];
-				const _largeFiles: string[] = [];
+			const paths = Array.isArray(selected)
+				? selected
+				: selected
+					? [selected]
+					: [];
+			const newAttachments: Attachment[] = [];
 
-				if (Array.isArray(selected)) {
-					// Handle multiple file selection
-					for (let i = 0; i < selected.length; i++) {
-						const path = String(selected[i] || "");
-						const fileName =
-							path.indexOf("/") > -1
-								? path.substring(path.lastIndexOf("/") + 1)
-								: path.substring(path.lastIndexOf("\\") + 1);
+			for (let index = 0; index < paths.length; index++) {
+				const path = paths[index];
+				const fileName = path.split(/[/\\]/).pop() || "file";
+				const attachment: Attachment = {
+					id: `attachment-${Date.now()}-${index}`,
+					file: path,
+					name: fileName,
+					type: getFileTypeFromName(fileName),
+					previewUrl: "",
+				};
 
-						try {
-							// For Tauri, we'll pass the file path directly
-							// Size validation will happen in generateTauriPreview
-							const attachment: Attachment = {
-								id: `attachment-${Date.now()}-${i}`,
-								file: path, // Store the path directly
-								name: fileName,
-								type: getFileTypeFromName(fileName),
-								previewUrl: "", // Will be populated in generateTauriPreview
-							};
-
-							newAttachments.push(attachment);
-
-							// Generate preview and perform size validation
-							if (isTauri) {
-								try {
-									// We'll load a small preview asynchronously and also check file size
-									generateTauriPreview(path, attachment);
-								} catch (previewError) {
-									console.warn(
-										`Could not generate preview for ${fileName}:`,
-										previewError,
-									);
-								}
-							}
-						} catch (error) {
-							console.error(`Error processing file ${path}:`, error);
-						}
-					}
-				} else if (selected) {
-					// Handle single file selection (same structure as above)
-					const path = String(selected);
-					const fileName =
-						path.indexOf("/") > -1
-							? path.substring(path.lastIndexOf("/") + 1)
-							: path.substring(path.lastIndexOf("\\") + 1);
-
-					try {
-						// For Tauri, we'll pass the file path directly
-						const attachment: Attachment = {
-							id: `attachment-${Date.now()}-0`,
-							file: path,
-							name: fileName,
-							type: getFileTypeFromName(fileName),
-							previewUrl: "", // Will be populated in generateTauriPreview
-						};
-
-						newAttachments.push(attachment);
-
-						// Generate preview and perform size validation
-						if (isTauri) {
-							try {
-								// We'll load a small preview asynchronously and also check file size
-								generateTauriPreview(path, attachment);
-							} catch (previewError) {
-								console.warn(
-									`Could not generate preview for ${fileName}:`,
-									previewError,
-								);
-							}
-						}
-					} catch (error) {
-						console.error(`Error processing file ${path}:`, error);
-					}
-				}
-
-				if (newAttachments.length > 0) {
-					onAddAttachments(newAttachments);
+				// Match browser selection: validate size and readability before
+				// persisting the path or adding anything to note state.
+				if (await generateTauriPreview(path, attachment)) {
+					newAttachments.push(attachment);
 				}
 			}
-		} catch (error) {
-			console.error("Error selecting files:", error);
+
+			if (newAttachments.length > 0) {
+				onAddAttachments(newAttachments);
+			}
+		} catch {
+			toast.showError("Could not select attachments");
 		}
 	};
 
-	// Helper function to generate preview for Tauri file paths
+	// Validate and prepare the preview before adding an attachment.
 	const generateTauriPreview = async (
 		filePath: string,
 		attachment: Attachment,
-	) => {
+	): Promise<boolean> => {
 		try {
-			// Check if we can access Tauri file system API
-			try {
-				// Get file metadata for size information
-				const fileInfo = await fs.stat(filePath);
-				const fileSize = fileInfo.size || 0;
-
-				console.log(`File info for ${filePath}:`, fileInfo);
-
-				// Set the size on the attachment
-				attachment.size = fileSize;
-
-				// Check if file is too large and provide warning
-				if (fileSize > MAX_FILE_SIZE) {
-					toast.showError(
-						`File ${attachment.name} exceeds the 15MB limit (${(fileSize / (1024 * 1024)).toFixed(2)} MB) and may cause issues`,
-					);
-					return; // Skip loading the preview for oversized files
-				}
-
-				// Warn about large files
-				if (fileSize > WARNING_FILE_SIZE) {
-					toast.showWarning(
-						`File ${attachment.name} is large (${(fileSize / (1024 * 1024)).toFixed(2)} MB) and may cause performance issues`,
-					);
-				}
-
-				// Read the file as binary data - only if below the extreme size limit
-				if (fileSize < MAX_FILE_SIZE * 2) {
-					// Extra safety margin, don't even try to load truly huge files
-					const fileData = await fs.readFile(filePath);
-					console.log(
-						`Successfully read file: ${filePath}, size: ${fileData.byteLength} bytes`,
-					);
-
-					// Create a blob URL for preview
-					const arrayBuffer = new ArrayBuffer(fileData.byteLength);
-					new Uint8Array(arrayBuffer).set(fileData);
-					const blob = new Blob([arrayBuffer], { type: attachment.type });
-					const previewUrl = URL.createObjectURL(blob);
-
-					// Update the attachment with the preview URL and file info
-					attachment.previewUrl = previewUrl;
-
-					// Force a re-render by triggering an update
-					onAddAttachments([]);
-				}
-			} catch (error) {
-				console.error(`Error reading file ${filePath}:`, error);
-				// We'll keep the placeholder image
+			const fileInfo = await fs.stat(filePath);
+			if (
+				!fileInfo.isFile ||
+				!Number.isFinite(fileInfo.size) ||
+				fileInfo.size < 0
+			) {
+				toast.showError(`Could not read ${attachment.name}`);
+				return false;
 			}
-		} catch (error) {
-			console.error(`Error importing Tauri FS module:`, error);
+
+			const showOversized = () => {
+				toast.showError(
+					`File ${attachment.name} exceeds the 15MB limit`,
+				);
+			};
+
+			if (fileInfo.size > MAX_FILE_SIZE) {
+				showOversized();
+				return false;
+			}
+
+			const fileData = await fs.readFile(filePath);
+			// Protect the note state even if the file changed after stat().
+			if (fileData.byteLength > MAX_FILE_SIZE) {
+				showOversized();
+				return false;
+			}
+
+			attachment.size = fileData.byteLength;
+			if (fileData.byteLength > WARNING_FILE_SIZE) {
+				toast.showWarning(
+					`File ${attachment.name} is large (${(fileData.byteLength / (1024 * 1024)).toFixed(2)} MB) and may cause performance issues`,
+				);
+			}
+
+			const arrayBuffer = new ArrayBuffer(fileData.byteLength);
+			new Uint8Array(arrayBuffer).set(fileData);
+			const blob = new Blob([arrayBuffer], { type: attachment.type });
+			try {
+				attachment.previewUrl = URL.createObjectURL(blob);
+			} catch {
+				// A readable, validated file is still attachable without a preview.
+				attachment.previewUrl = "";
+			}
+
+			return true;
+		} catch {
+			toast.showError(`Could not read ${attachment.name}`);
+			return false;
 		}
 	};
 

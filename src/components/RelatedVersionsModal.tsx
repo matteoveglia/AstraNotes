@@ -136,8 +136,6 @@ export const RelatedVersionsModal: React.FC<RelatedVersionsModalProps> = ({
 	// Removed useTransition as it was preventing state commit in some browsers (Phase 5.10 follow-up)
 	// const [isPending, startTransition] = useTransition();
 
-	const isPending = false;
-
 	// AbortController for cancelling requests when modal closes
 	const abortControllerRef = React.useRef<AbortController | null>(null);
 
@@ -310,41 +308,6 @@ export const RelatedVersionsModal: React.FC<RelatedVersionsModalProps> = ({
 				error,
 			);
 			// Revert UI on failure (optional, could show toast instead)
-		}
-	};
-
-	const batchFetchVersionData = async (versionIds: string[]) => {
-		try {
-			console.debug(
-				"[RelatedVersionsModal] Batch fetching version data for",
-				versionIds.length,
-				"versions",
-			);
-
-			// Fetch details, statuses, and shot statuses in parallel
-			const [details, statuses, shotStatuses] = await Promise.all([
-				relatedVersionsService.batchFetchVersionDetails(versionIds),
-				relatedVersionsService.batchFetchVersionStatuses(versionIds),
-				relatedVersionsService.batchFetchShotStatuses(versionIds),
-			]);
-
-			// Update cache
-			setVersionDataCache((prev) => ({
-				details: { ...prev.details, ...details },
-				statuses: { ...prev.statuses, ...statuses },
-				shotStatuses: { ...prev.shotStatuses, ...shotStatuses },
-			}));
-
-			console.debug(
-				"[RelatedVersionsModal] Cached version data for",
-				Object.keys(details).length,
-				"versions",
-			);
-		} catch (error) {
-			console.warn(
-				"[RelatedVersionsModal] Failed to batch fetch version data:",
-				error,
-			);
 		}
 	};
 

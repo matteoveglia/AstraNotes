@@ -10,7 +10,6 @@ import { useState, useDeferredValue } from "react";
 import { Input } from "./ui/input";
 import { Button } from "./ui/button";
 import type { AssetVersion, Playlist } from "@/types";
-import { Checkbox } from "./ui/checkbox";
 import { VersionSearchResults } from "./VersionSearchResults";
 import { motion } from "motion/react";
 import {

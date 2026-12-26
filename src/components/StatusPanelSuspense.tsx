@@ -4,7 +4,7 @@
  * Eliminates manual loading state management for status operations.
  */
 
-import React, { Suspense, useState } from "react";
+import React, { Suspense } from "react";
 import { motion } from "motion/react";
 import {
 	fetchStatusPanelDataSuspense,
@@ -21,12 +21,6 @@ import { useToast } from "@/components/ui/toast";
 import { Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-
-interface Status {
-	id: string;
-	name: string;
-	color?: string;
-}
 
 interface StatusPanelContentProps {
 	assetVersionId: string;

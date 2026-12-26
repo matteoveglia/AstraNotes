@@ -4,7 +4,7 @@
  * This component should be mounted in the main App component to handle global sync conflicts.
  */
 
-import React, { useState, useEffect } from "react";
+import  { useState, useEffect } from "react";
 import {
 	SyncConflictDialog,
 	type SyncConflictDetails,

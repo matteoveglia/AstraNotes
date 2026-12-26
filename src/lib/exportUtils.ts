@@ -16,13 +16,6 @@ import { ftrackNoteService } from "@/services/ftrack/FtrackNoteService";
 import { ftrackVersionService } from "@/services/ftrack/FtrackVersionService";
 import MarkdownIt from "markdown-it";
 
-interface NoteExportData {
-	versionName: string;
-	version: number;
-	content: string;
-	noteState: "Draft" | "Published";
-}
-
 interface DraftNote {
 	versionName: string;
 	versionNumber: number;
@@ -100,28 +93,6 @@ function getContrastingColor(hexColor: string | undefined | null): {
 	const { r, g, b } = hexToRgb(hexColor);
 	const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
 	return luminance > 0.6 ? { r: 0, g: 0, b: 0 } : { r: 1, g: 1, b: 1 };
-}
-
-type PublishedNote = Omit<NoteExportData, "noteState"> & {
-	noteState: "Published";
-};
-
-function downloadCSV(csvContent: string, filename: string) {
-	const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-	const link = document.createElement("a");
-
-	if ((navigator as any).msSaveBlob) {
-		// IE 10+
-		(navigator as any).msSaveBlob(blob, filename);
-	} else {
-		const url = URL.createObjectURL(blob);
-		link.href = url;
-		link.download = filename;
-		document.body.appendChild(link);
-		link.click();
-		document.body.removeChild(link);
-		URL.revokeObjectURL(url);
-	}
 }
 
 export async function exportPlaylistNotesToCSV(
@@ -415,39 +386,6 @@ export async function exportPlaylistNotesToPDF(
 		page: typeof firstPage;
 		width: number;
 		height: number;
-	};
-
-	const drawWrappedText = (
-		text: string,
-		x: number,
-		maxWidth: number,
-		size: number,
-		opts: {
-			bold?: boolean;
-			italic?: boolean;
-			color?: { r: number; g: number; b: number };
-		} = {},
-	) => {
-		const words = text.split(/\s+/);
-		let line = "";
-		const font = opts.bold ? fontBold : opts.italic ? fontItalic : fontRegular;
-		for (let i = 0; i < words.length; i++) {
-			const testLine = line ? `${line} ${words[i]}` : words[i];
-			const w = font.widthOfTextAtSize(testLine, size);
-			if (w > maxWidth && line) {
-				ensureSpace(lineHeight(size));
-				drawText(line, x, y, size, opts);
-				y -= lineHeight(size);
-				line = words[i];
-			} else {
-				line = testLine;
-			}
-		}
-		if (line) {
-			ensureSpace(lineHeight(size));
-			drawText(line, x, y, size, opts);
-			y -= lineHeight(size);
-		}
 	};
 
 	type InlineStyle = "bold" | "italic" | "code" | { link: string };
@@ -1446,33 +1384,4 @@ async function fetchThumbnailBytes(componentId: string): Promise<Uint8Array> {
 	}
 	const buf = await res.arrayBuffer();
 	return new Uint8Array(buf);
-}
-
-function formatNotesForExport(playlist: Playlist): PublishedNote[] {
-	return playlist.notes
-		.map((note): PublishedNote | null => {
-			const version = playlist.versions?.find((v) => v.id === note.id);
-			if (!version) return null;
-
-			const publishedNote: PublishedNote = {
-				versionName: version.name,
-				version: version.version,
-				content: note.content,
-				noteState: "Published",
-			};
-			return publishedNote;
-		})
-		.filter((note): note is PublishedNote => note !== null);
-}
-
-function formatRowForCSV(data: NoteExportData): string {
-	const escapeCsvField = (field: string | number) =>
-		typeof field === "string" ? `"${field.replace(/"/g, '""')}"` : field;
-
-	return [
-		escapeCsvField(data.versionName),
-		data.version,
-		escapeCsvField(data.content),
-		escapeCsvField(data.noteState),
-	].join(",");
 }

@@ -88,7 +88,7 @@ export const useConnectionStatus = () => {
 				setJustPolled(false);
 			}
 			return result;
-		} catch (error) {
+		} catch {
 			setConnected(false);
 			setLastTested(Date.now());
 			setJustPolled(false);
@@ -119,7 +119,7 @@ export const useConnectionStatus = () => {
 				setJustPolled(false);
 			}
 			return result;
-		} catch (error) {
+		} catch {
 			setConnected(false);
 			setLastTested(Date.now());
 			setJustPolled(false);

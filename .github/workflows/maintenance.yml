@@ -36,6 +36,8 @@ jobs:
         run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Check types
         run: pnpm typecheck
+      - name: Lint source (read-only)
+        run: pnpm exec eslint "src/**/*.{js,jsx,ts,tsx}"
       - name: Run tests
         run: pnpm test
       - name: Build frontend

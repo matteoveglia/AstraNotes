@@ -1,6 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { usePlaylistsStore } from "@/store/playlistsStore";
-import type { Playlist } from "@/types";
 import { db } from "@/store/db";
 import { TestDataFactory } from "@/test/utils/testHelpers";
 
@@ -182,8 +181,6 @@ describe("Playlist Deduplication Performance Tests", () => {
 
 			mockGetPlaylists.mockResolvedValue(ftrackPlaylists);
 			mockGetLists.mockResolvedValue([]);
-
-			const store = usePlaylistsStore.getState();
 
 			const startTime = performance.now();
 

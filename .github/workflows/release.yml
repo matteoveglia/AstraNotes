@@ -16,11 +16,11 @@ on:
         default: 'true'
 
 permissions:
-  contents: write
+  contents: read
 
 env:
-  PNPM_VERSION: 9
-  NODE_VERSION: 22
+  PNPM_VERSION: "9.15.4"
+  NODE_VERSION: "22.24.0"
   RELEASE_VERSION: ${{ github.event.inputs.version }}
 
 jobs:
@@ -43,26 +43,27 @@ jobs:
     runs-on: macos-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Cache Cargo
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
             src-tauri/target
-          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
-
-      - name: Install pnpm
-        run: npm install -g pnpm@${{ env.PNPM_VERSION }}
+          key: ${{ runner.os }}-${{ runner.arch }}-cargo-${{ hashFiles('src-tauri/Cargo.toml', 'src-tauri/Cargo.lock') }}
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: 'pnpm'
-          cache-dependency-path: 'pnpm-lock.yaml'
+          package-manager-cache: false
+
+      - name: Install pnpm
+        run: npm install --global pnpm@${{ env.PNPM_VERSION }} --ignore-scripts
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -76,8 +77,14 @@ jobs:
         run: |
           jq --arg v "${RELEASE_VERSION}" '.version=$v' src-tauri/tauri.conf.json > tmp && mv tmp src-tauri/tauri.conf.json
 
-      - name: Setup Rust
-        uses: dtolnay/rust-toolchain@stable
+      - name: Setup declared Rust toolchain
+        shell: bash
+        run: |
+          version=$(sed -n 's/^rust-version = "\(.*\)"/\1/p' src-tauri/Cargo.toml)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          rustup toolchain install "$version" --profile minimal
+          rustup target add aarch64-apple-darwin --toolchain "$version"
+          echo "RUSTUP_TOOLCHAIN=$version" >> "$GITHUB_ENV"
 
       - name: Build (aarch64-apple-darwin)
         env:
@@ -93,7 +100,7 @@ jobs:
           cp "src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/AstraNotes_${RELEASE_VERSION}_aarch64.dmg" out/ || true
 
       - name: Upload macOS artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: macos
           path: out/*
@@ -104,26 +111,27 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Cache Cargo
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
             src-tauri/target
-          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
-
-      - name: Install pnpm
-        run: npm install -g pnpm@${{ env.PNPM_VERSION }}
+          key: ${{ runner.os }}-${{ runner.arch }}-cargo-${{ hashFiles('src-tauri/Cargo.toml', 'src-tauri/Cargo.lock') }}
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: 'pnpm'
-          cache-dependency-path: 'pnpm-lock.yaml'
+          package-manager-cache: false
+
+      - name: Install pnpm
+        run: npm install --global pnpm@${{ env.PNPM_VERSION }} --ignore-scripts
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -138,8 +146,14 @@ jobs:
         run: |
           node -e "const fs=require('fs');const p='src-tauri/tauri.conf.json';const j=JSON.parse(fs.readFileSync(p));j.version=process.env.RELEASE_VERSION;fs.writeFileSync(p, JSON.stringify(j, null, 2));"
 
-      - name: Setup Rust
-        uses: dtolnay/rust-toolchain@stable
+      - name: Setup declared Rust toolchain
+        shell: bash
+        run: |
+          version=$(sed -n 's/^rust-version = "\(.*\)"/\1/p' src-tauri/Cargo.toml)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          rustup toolchain install "$version" --profile minimal
+          rustup target add x86_64-pc-windows-msvc --toolchain "$version"
+          echo "RUSTUP_TOOLCHAIN=$version" >> "$GITHUB_ENV"
 
       - name: Build (x86_64-pc-windows-msvc)
         env:
@@ -155,13 +169,15 @@ jobs:
           cp "src-tauri/target/x86_64-pc-windows-msvc/release/bundle/msi/AstraNotes_${RELEASE_VERSION}_x64_en-US.msi.sig" out/ || true
 
       - name: Upload Windows artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows
           path: out/*
 
   release:
     name: Create Draft Release and Upload Assets
+    permissions:
+      contents: write
     env:
       RELEASE_NOTES: ${{ github.event.inputs.notes }}
     runs-on: ubuntu-latest
@@ -170,16 +186,16 @@ jobs:
       - build-windows
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Download macOS artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: macos
           path: artifacts/macos
 
       - name: Download Windows artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: windows
           path: artifacts/windows

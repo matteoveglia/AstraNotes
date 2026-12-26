@@ -8,7 +8,6 @@ import type React from "react";
 import { Suspense } from "react";
 import { cn } from "@/lib/utils";
 import { getThumbnailSuspense } from "@/services/thumbnailService";
-import { ftrackAuthService } from "@/services/ftrack/FtrackAuthService";
 
 interface ThumbnailImageProps {
 	thumbnailId: string;

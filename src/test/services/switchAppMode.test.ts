@@ -6,6 +6,7 @@ import {
 	type VersionRecord,
 } from "@/store/db";
 import { useAppModeStore } from "@/store/appModeStore";
+import { draftSaveQueue } from "@/lib/draftSaveQueue";
 
 vi.mock("@/services/thumbnailService", () => ({
 	clearThumbnailCache: vi.fn(),
@@ -99,6 +100,7 @@ describe("safe application mode switches", () => {
 	});
 
 	afterEach(async () => {
+		await draftSaveQueue.discardAll();
 		vi.restoreAllMocks();
 		await resetFixture();
 	});
@@ -122,6 +124,43 @@ describe("safe application mode switches", () => {
 		expect(await db.playlists.count()).toBe(1);
 		expect(closeTabs).not.toHaveBeenCalled();
 		expect(clearThumbnailCache).not.toHaveBeenCalled();
+	});
+
+	it("flushes a queued edit before checking for unpublished local work", async () => {
+		await db.playlists.add(playlist("p1"));
+		await db.versions.add(version("v1", "p1"));
+		draftSaveQueue.schedule(
+			{ playlistId: "p1", versionId: "v1" },
+			60_000,
+			async () => {
+				await db.versions.update(["p1", "v1"], {
+					draftContent: "Pending editor draft",
+					noteStatus: "draft",
+				});
+				return true;
+			},
+		);
+		await expect(switchAppMode("demo")).rejects.toBeInstanceOf(
+			LocalWorkWouldBeLostError,
+		);
+		await verifyMode("real");
+		expect((await db.versions.get(["p1", "v1"]))?.draftContent).toBe(
+			"Pending editor draft",
+		);
+	});
+
+	it("does not clear data or switch mode when a pending write fails", async () => {
+		await db.playlists.add(playlist("p1"));
+		draftSaveQueue.schedule(
+			{ playlistId: "p1", versionId: "v1" },
+			60_000,
+			async () => false,
+		);
+		await expect(switchAppMode("demo")).rejects.toBeInstanceOf(
+			LocalWorkWouldBeLostError,
+		);
+		await verifyMode("real");
+		expect(await db.playlists.count()).toBe(1);
 	});
 
 	it("protects an empty explicitly local playlist", async () => {

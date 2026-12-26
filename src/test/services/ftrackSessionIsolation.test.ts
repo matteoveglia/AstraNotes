@@ -120,7 +120,7 @@ describe("ftrack credential/session isolation", () => {
 		};
 		const first = playlists.createReviewSession(request);
 		fixtures.sessions[0].deferred.resolve();
-		await first;
+		expect((await first).id).toBe("synthetic-note");
 		expect(fixtures.sessions[0].create).toHaveBeenCalledWith(
 			"ReviewSession",
 			expect.objectContaining({ created_by_id: "user:first" }),
@@ -136,6 +136,22 @@ describe("ftrack credential/session isolation", () => {
 		expect(fixtures.sessions[1].create).toHaveBeenCalledWith(
 			"ReviewSession",
 			expect.objectContaining({ created_by_id: "user:second" }),
+		);
+	});
+
+	it("returns the ftrack SDK data envelope ID for lists and rejects a missing ID", async () => {
+		const playlists = new FtrackPlaylistService();
+		const request = {
+			name: "Synthetic list",
+			projectId: "project",
+			type: "list" as const,
+		};
+		const first = playlists.createList(request);
+		fixtures.sessions[0].deferred.resolve();
+		expect((await first).id).toBe("synthetic-note");
+		fixtures.sessions[0].create.mockResolvedValueOnce({ data: { id: "" } });
+		await expect(playlists.createList(request)).rejects.toThrow(
+			"did not return an ID",
 		);
 	});
 });

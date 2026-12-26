@@ -71,7 +71,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
 	} = useVideoControls({ isPlaying });
 
 	// Callback for when scrubbing directly updates video.currentTime
-	const handleScrubTimeUpdate = useCallback((newTime: number) => {
+	useCallback((_newTime: number) => {
 		// This callback might be used if the hook needed to inform the player of updates
 		// For now, useVideoPlayback's internal handleTimeUpdate will pick up changes
 		// unless isDragging is active.
@@ -90,7 +90,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
 				clearHideControlsTimeout();
 				setShowControls(true);
 			},
-			onScrubEnd: (finalTime) => {
+			onScrubEnd: (_finalTime) => {
 				// When scrubbing ends, sync VideoPlayer's currentTime if needed
 				// and restart auto-hide timer for controls
 				if (videoRef.current) {
@@ -98,7 +98,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
 				}
 				resetHideControlsTimeout();
 			},
-			onTimeUpdateDuringScrub: (newTime) => {
+			onTimeUpdateDuringScrub: (_newTime) => {
 				// The dragTime state from useTimelineScrubbing will be used for UI during drag
 			},
 		});
@@ -163,7 +163,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
 					// const quality = videoElement.getVideoPlaybackQuality();
 					// Frame rate detection is unreliable, stick to default or make configurable
 					setFrameRate(24);
-				} catch (error) {
+				} catch {
 					console.debug(
 						"[VideoPlayer] Frame rate detection not available or failed",
 					);

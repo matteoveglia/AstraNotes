@@ -13,6 +13,14 @@
 		"fs:allow-download-read-recursive",
 		"fs:allow-download-meta-recursive",
 		{
+			"identifier": "fs:allow-exists",
+			"allow": [
+				{
+					"path": "$HOME/Downloads/AstraNotes_MockData/**"
+				}
+			]
+		},
+		{
 			"identifier": "fs:allow-stat",
 			"allow": [
 				{

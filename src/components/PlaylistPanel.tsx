@@ -11,8 +11,6 @@ import { useState, useEffect } from "react";
 import type { Playlist, PlaylistCategory } from "@/types";
 import {
 	RefreshCw,
-	MinusCircle,
-	PlusCircle,
 	XCircle,
 	Plus,
 } from "lucide-react";
@@ -33,17 +31,10 @@ import { usePlaylistsStore } from "@/store/playlistsStore";
 import { useProjectStore } from "@/store/projectStore";
 import { playlistStore } from "@/store/playlist";
 import { motion } from "motion/react";
-import { showContextMenu } from "@/utils/menu";
 import { PlaylistList } from "./PlaylistList";
 import { PlaylistPanelEmptyState } from "./EmptyStates";
 import { CreatePlaylistDialog } from "@/features/playlists/components/CreatePlaylistDialog";
 import { db } from "@/store/db";
-
-interface PlaylistItemProps {
-	playlist: PlaylistWithStatus;
-	isActive: boolean;
-	onClick: () => void;
-}
 
 interface PlaylistWithStatus extends Playlist {
 	status?: "added" | "removed";
@@ -67,64 +58,6 @@ const gridVariants = {
 			staggerChildren: 0.04,
 		},
 	},
-};
-
-const itemVariants = {
-	hidden: { opacity: 0, y: 20 },
-	visible: { opacity: 1, y: 0 },
-};
-
-const PlaylistItem: React.FC<PlaylistItemProps> = ({
-	playlist,
-	isActive,
-	onClick,
-}) => {
-	const handleContextMenu = (e: React.MouseEvent<HTMLElement>) => {
-		e.preventDefault();
-		const options = [
-			{
-				label: "Remove Playlist",
-				action: () => console.log("Remove playlist:", playlist.id),
-				disabled: playlist.isQuickNotes,
-			},
-			{
-				label: "Rename Playlist",
-				action: () => console.log("Rename playlist:", playlist.id),
-				disabled: playlist.isQuickNotes,
-			},
-		];
-
-		showContextMenu(e, options);
-	};
-
-	return (
-		<motion.div
-			key={playlist.id}
-			className={cn(
-				"p-2 rounded cursor-pointer mb-1 flex items-start justify-between gap-2 select-none",
-				isActive
-					? "bg-zinc-200 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100"
-					: "hover:bg-zinc-100 dark:hover:bg-zinc-800",
-				playlist.status === "removed" && "text-red-500",
-				playlist.status === "added" && "text-green-500",
-			)}
-			onClick={onClick}
-			onContextMenu={handleContextMenu}
-			variants={itemVariants}
-		>
-			<span className="break-words whitespace-normal flex-1 min-w-0 select-none">
-				{playlist.title}
-			</span>
-			<div className="shrink-0 flex items-center">
-				{playlist.status === "removed" && (
-					<MinusCircle className="h-4 w-4 text-red-500" />
-				)}
-				{playlist.status === "added" && (
-					<PlusCircle className="h-4 w-4 text-green-500" />
-				)}
-			</div>
-		</motion.div>
-	);
 };
 
 interface PlaylistPanelProps {
@@ -212,7 +145,6 @@ export const PlaylistPanel: React.FC<PlaylistPanelProps> = ({
 		// Process lists in their original order to maintain sorting
 		lists.forEach((list) => {
 			const categoryKey = list.categoryId || "uncategorized";
-			const categoryName = list.categoryName || "Uncategorized";
 
 			if (!listsByCategory.has(categoryKey)) {
 				listsByCategory.set(categoryKey, []);
@@ -522,7 +454,7 @@ export const PlaylistPanel: React.FC<PlaylistPanelProps> = ({
 				...removedPlaylists,
 				...existingRemovedPlaylists,
 			].map((p) => {
-				const { status, ...cleanPlaylist } = p as any;
+				const { status: _status, ...cleanPlaylist } = p as any;
 				return cleanPlaylist;
 			});
 
@@ -550,7 +482,7 @@ export const PlaylistPanel: React.FC<PlaylistPanelProps> = ({
 		const cleanPlaylists = updatedPlaylists
 			.filter((p) => !p.isQuickNotes && p.status !== "removed") // Only non-Quick Notes, non-removed playlists
 			.map((p) => {
-				const { status, ...cleanPlaylist } = p as any;
+				const { status: _status, ...cleanPlaylist } = p as any;
 				const existing = storePlaylistMap.get(p.id);
 				// Preserve existing data (like versions) if available
 				return existing ? { ...existing, ...cleanPlaylist } : cleanPlaylist;

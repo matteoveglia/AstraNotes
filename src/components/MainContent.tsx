@@ -25,7 +25,6 @@ import { usePlaylistsStore } from "../store/playlistsStore";
 import { RefreshCw, ExternalLink } from "lucide-react";
 import { debugLog } from "@/lib/verboseLogging";
 import { useSettings } from "../store/settingsStore";
-import { motion, AnimatePresence } from "motion/react";
 import { open } from "@tauri-apps/plugin-shell";
 import { useAppModeStore } from "@/store/appModeStore";
 
@@ -85,14 +84,14 @@ export const MainContent: React.FC<MainContentProps> = ({
 	const deferredSelectedLabels = useDeferredValue(selectedLabels);
 
 	// Add useTransition for heavy operations
-	const [isPending, startTransition] = useTransition();
+	const [, startTransition] = useTransition();
 
 	// Ref for cleanup tracking
 	const cleanupRef = useRef<(() => void) | null>(null);
 	const initializationTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
 	// Hover state for playlist title
-	const [isPlaylistTitleHovered, setIsPlaylistTitleHovered] = useState(false);
+	const [, setIsPlaylistTitleHovered] = useState(false);
 	const [isDemoDialogOpen, setIsDemoDialogOpen] = useState(false);
 	const appMode = useAppModeStore((state) => state.appMode);
 
@@ -326,11 +325,9 @@ export const MainContent: React.FC<MainContentProps> = ({
 	const { fetchLabels } = useLabelStore();
 	const {
 		modifications,
-		setModifications,
 		isRefreshing,
 		pendingVersions,
 		applyPendingChanges,
-		refreshPlaylist,
 		directRefresh,
 	} = usePlaylistModifications(activePlaylist, onPlaylistUpdate);
 

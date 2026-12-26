@@ -2,6 +2,7 @@ import type { Session } from "@ftrack/api";
 import { BaseFtrackClient } from "./BaseFtrackClient";
 import { AttachmentService } from "@/services/attachmentService";
 import type { Attachment } from "@/components/NoteAttachments";
+import { PartialNotePublicationError } from "@/services/client/NotePublicationError";
 import type { NoteServiceContract } from "@/services/client/types";
 
 interface Label {
@@ -58,10 +59,14 @@ export class FtrackNoteService
 
 		const noteIdSimple = response?.data?.id;
 		if (noteIdSimple && labelId) {
-			await session.create("NoteLabelLink", {
-				note_id: noteIdSimple,
-				label_id: labelId,
-			});
+			try {
+				await session.create("NoteLabelLink", {
+					note_id: noteIdSimple,
+					label_id: labelId,
+				});
+			} catch {
+				throw new PartialNotePublicationError(noteIdSimple, "label");
+			}
 		}
 		return noteIdSimple || null;
 	}
@@ -106,6 +111,13 @@ export class FtrackNoteService
 		);
 
 		const noteId = result?.noteId ?? null;
+		if (!result?.success) {
+			if (noteId) {
+				throw new PartialNotePublicationError(noteId, "attachments");
+			}
+			// No note was created. The caller must retain the draft.
+			return null;
+		}
 
 		// Handle label linking (not covered by AttachmentService)
 		if (noteId && labelId) {
@@ -114,8 +126,8 @@ export class FtrackNoteService
 					note_id: noteId,
 					label_id: labelId,
 				});
-			} catch (err) {
-				console.error("[FtrackNoteService] Failed to link label to note", err);
+			} catch {
+				throw new PartialNotePublicationError(noteId, "label");
 			}
 		}
 

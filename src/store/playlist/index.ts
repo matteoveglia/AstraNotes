@@ -37,6 +37,7 @@ class SimpleEventEmitter {
 	}
 }
 
+import { readAttachmentBytes } from "./attachmentPersistence";
 import { PlaylistRepository } from "./PlaylistRepository";
 import { PlaylistCache } from "./PlaylistCache";
 import { PlaylistSync } from "./PlaylistSync";
@@ -1476,29 +1477,27 @@ export class PlaylistStore extends SimpleEventEmitter {
 	// (Pruned) cachePlaylist and cleanPlaylistForStorage removed
 
 	/**
-	 * Saves attachments metadata for a version (persists to db.attachments and mirrors safe metadata on version record)
-	 * Kept under legacy method name for compatibility with existing call sites
+	 * Save attachment bytes separately from the lightweight version metadata.
+	 * Read everything before replacing persisted attachments, and replace
+	 * atomically so a failed save cannot wipe the previous draft.
 	 */
 	async saveAttachments(
 		versionId: string,
 		playlistId: string,
 		attachments: any[],
 	): Promise<void> {
-		try {
-			// Remove existing attachments for this version+playlist
-			await db.attachments
-				.where("[versionId+playlistId]")
-				.equals([versionId, playlistId])
-				.delete();
-
-			// Build NoteAttachment records (store metadata only to avoid serialization issues)
-			const toStore: NoteAttachment[] = (attachments || []).map((att: any) => {
-				const size =
-					typeof att?.file === "object" && att.file && "size" in att.file
-						? Number(att.file.size) || 0
-						: 0;
+		const toStore: NoteAttachment[] = await Promise.all(
+			(attachments || []).map(async (att: any) => {
 				const filePath =
-					typeof att?.file === "string" ? (att.file as string) : undefined;
+					typeof att.file === "string" && att.file
+						? (att.file as string)
+						: undefined;
+				if (!filePath && !(att.file instanceof Blob)) {
+					throw new Error(
+						"Attachment data is missing; reattach the original file.",
+					);
+				}
+				const data = filePath ? undefined : await readAttachmentBytes(att.file);
 				return {
 					id: String(att.id || crypto.randomUUID()),
 					noteId: "",
@@ -1506,33 +1505,28 @@ export class PlaylistStore extends SimpleEventEmitter {
 					playlistId,
 					name: String(att.name || ""),
 					type: String(att.type || "application/octet-stream"),
-					size,
-					// Do not store binary to avoid DataCloneError; consumers reconstruct File when needed
-					data: undefined,
-					previewUrl: String(att.previewUrl || ""),
+					size: data?.byteLength ?? (Number(att.size) || 0),
+					data,
+					previewUrl: "",
 					createdAt: Date.now(),
 					filePath,
-				} as NoteAttachment;
-			});
+				};
+			}),
+		);
 
-			// Persist each attachment
-			for (const att of toStore) {
-				await db.attachments.put(att);
-			}
-
-			// Mirror safe metadata on version record (without binary data)
+		await db.transaction("rw", db.attachments, db.versions, async () => {
+			await db.attachments
+				.where("[versionId+playlistId]")
+				.equals([versionId, playlistId])
+				.delete();
+			await db.attachments.bulkPut(toStore);
 			const safeForVersion = toStore.map(({ data: _data, ...rest }) => rest);
 			await this.repository.updateVersion(playlistId, versionId, {
-				attachments: safeForVersion as any,
+				attachments: safeForVersion,
 				lastModified: Date.now(),
 			});
-
-			// Invalidate cache so UI pulls fresh data
-			this.cache.invalidate(playlistId);
-		} catch (error) {
-			console.error("[PlaylistStore] Failed to save attachments:", error);
-			// Do not throw to avoid disrupting UI flows; logging is sufficient
-		}
+		});
+		this.cache.invalidate(playlistId);
 	}
 
 	/**

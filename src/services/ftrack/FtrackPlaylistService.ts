@@ -11,16 +11,6 @@ import type {
 } from "@/types";
 import type { PlaylistServiceContract } from "@/services/client/types";
 
-// Local interface for ftrack session.create() responses
-interface CreateResponse {
-	id?: string;
-	name?: string;
-	created_at?: string;
-	project_id?: string;
-	date?: string;
-	[key: string]: any;
-}
-
 /**
  * FtrackPlaylistService
  * ----------------------------------
@@ -185,17 +175,23 @@ export class FtrackPlaylistService
 		const session = await this.getSession();
 		const currentUserId = await this.ensureCurrentUser(session);
 
-		const result: CreateResponse = await session.create("ReviewSession", {
+		const result = await session.create("ReviewSession", {
 			name: request.name,
 			project_id: request.projectId,
 			created_by_id: currentUserId,
 		});
 
-		this.log("Created review session:", result);
+		const entity = result.data;
+		if (!entity?.id || typeof entity.id !== "string") {
+			throw new Error(
+				"ftrack did not return an ID for the created review session",
+			);
+		}
+		this.log("Created review session:", entity.id);
 
 		return {
-			id: result.id || "",
-			name: result.name || request.name,
+			id: entity.id,
+			name: entity.name || request.name,
 			type: "reviewsession",
 			success: true,
 		};
@@ -207,24 +203,28 @@ export class FtrackPlaylistService
 		const session = await this.getSession();
 		const currentUserId = await this.ensureCurrentUser(session);
 
-		const result: CreateResponse = await session.create("List", {
+		const result = await session.create("List", {
 			name: request.name,
 			project_id: request.projectId,
 			created_by_id: currentUserId,
 			is_open: true,
 		});
 
-		this.log("Created list:", result);
+		const entity = result.data;
+		if (!entity?.id || typeof entity.id !== "string") {
+			throw new Error("ftrack did not return an ID for the created list");
+		}
+		this.log("Created list:", entity.id);
 
 		return {
-			id: result.id || "",
-			name: result.name || request.name,
+			id: entity.id,
+			name: entity.name || request.name,
 			type: "list",
 			success: true,
 		};
 	}
 
-	async getListCategories(projectId: string): Promise<PlaylistCategory[]> {
+	async getListCategories(_projectId: string): Promise<PlaylistCategory[]> {
 		const session = await this.getSession();
 		const query = `select id, name from ListCategory order by name`;
 		const result = await session.query(query);

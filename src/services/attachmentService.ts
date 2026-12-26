@@ -32,6 +32,20 @@ interface UploadMetadataResponse {
 	upload_id?: string;
 }
 
+/** Never retain a raw SDK exception as a nested cause: it can contain credentials or signed URLs. */
+function redactedAttachmentCause(error: unknown): Error {
+	const cause = new Error("Earlier attachment operation failed (private details omitted)");
+	if (error instanceof TypeError) cause.name = "TypeError";
+	else if (error instanceof RangeError) cause.name = "RangeError";
+	else if (error instanceof SyntaxError) cause.name = "SyntaxError";
+	return cause;
+}
+
+/** A shared error-options policy avoids exposing raw SDK causes. */
+function redactedAttachmentCauseOptions(error: unknown): ErrorOptions {
+	return { cause: redactedAttachmentCause(error) };
+}
+
 /**
  * Helper function to convert a string file path to a File object
  * (only when using in Tauri environment)
@@ -74,9 +88,9 @@ async function getFileFromPath(filePath: string): Promise<File> {
 		// Convert Blob to File
 		return new File([blob], fileName, { type: mimeType });
 	} catch (error) {
-		console.error("Error reading file with Tauri fs plugin:", error);
+		console.error("Error reading attachment file with Tauri fs plugin", redactedAttachmentCause(error));
 		throw new Error(
-			`Failed to read file ${filePath}: ${error instanceof Error ? error.message : String(error)}`,
+			"Failed to read attachment file", redactedAttachmentCauseOptions(error),
 		);
 	}
 }
@@ -440,15 +454,15 @@ export class AttachmentService {
 					);
 				}
 
-				const result = await uploadResponse.json();
-				console.log("Direct component upload response:", result);
+				await uploadResponse.json();
+				console.log("Direct component upload completed");
 
 				uploadSuccess = true;
 				console.log(
 					"Successfully uploaded file content using direct upload endpoint",
 				);
 			} catch (directUploadError) {
-				console.error("Direct component upload failed:", directUploadError);
+				console.error("Direct component upload failed:", redactedAttachmentCause(directUploadError));
 
 				// Approach 2: Try using the component/file endpoint
 				try {
@@ -480,19 +494,19 @@ export class AttachmentService {
 
 					if (!uploadResponse.ok) {
 						throw new Error(
-							`File upload responded with status ${uploadResponse.status}: ${uploadResponse.statusText}`,
+							`File upload responded with status ${uploadResponse.status}: ${uploadResponse.statusText}`, redactedAttachmentCauseOptions(directUploadError),
 						);
 					}
 
-					const result = await uploadResponse.json();
-					console.log("Component file upload response:", result);
+					await uploadResponse.json();
+					console.log("Component file upload completed");
 
 					uploadSuccess = true;
 					console.log(
 						"Successfully uploaded file content using component/file endpoint",
 					);
 				} catch (fileUploadError) {
-					console.error("Component/file upload failed:", fileUploadError);
+					console.error("Component/file upload failed:", redactedAttachmentCause(fileUploadError));
 
 					// Approach 3: Try using component get-signed-url approach
 					try {
@@ -509,13 +523,13 @@ export class AttachmentService {
 
 						if (!signedUrlResponse.ok) {
 							throw new Error(
-								`Failed to get signed URL: ${signedUrlResponse.status}: ${signedUrlResponse.statusText}`,
+								`Failed to get signed URL: ${signedUrlResponse.status}: ${signedUrlResponse.statusText}`, redactedAttachmentCauseOptions(fileUploadError),
 							);
 						}
 
 						const signedUrlResult =
 							(await signedUrlResponse.json()) as UploadMetadataResponse;
-						console.log("Signed URL response:", signedUrlResult);
+						console.log("Received signed upload metadata");
 
 						// Check if we got a multipart upload or direct URL
 						if (
@@ -562,7 +576,7 @@ export class AttachmentService {
 
 								if (!partResponse.ok) {
 									throw new Error(
-										`Failed to upload part ${partNumber}: ${partResponse.status}`,
+										`Failed to upload part ${partNumber}: ${partResponse.status}`, redactedAttachmentCauseOptions(fileUploadError),
 									);
 								}
 
@@ -570,7 +584,7 @@ export class AttachmentService {
 								const eTag = partResponse.headers.get("ETag");
 
 								if (!eTag) {
-									throw new Error(`No ETag received for part ${partNumber}`);
+									throw new Error(`No ETag received for part ${partNumber}`, redactedAttachmentCauseOptions(fileUploadError));
 								}
 
 								// Strip quotes from ETag
@@ -607,7 +621,7 @@ export class AttachmentService {
 
 							if (!completeResponse.ok) {
 								throw new Error(
-									`Failed to complete multipart upload: ${completeResponse.status}`,
+									`Failed to complete multipart upload: ${completeResponse.status}`, redactedAttachmentCauseOptions(fileUploadError),
 								);
 							}
 
@@ -626,7 +640,7 @@ export class AttachmentService {
 
 							if (!uploadResponse.ok) {
 								throw new Error(
-									`Failed to upload to signed URL: ${uploadResponse.status}`,
+									`Failed to upload to signed URL: ${uploadResponse.status}`, redactedAttachmentCauseOptions(fileUploadError),
 								);
 							}
 
@@ -646,14 +660,14 @@ export class AttachmentService {
 							);
 							uploadSuccess = true;
 						} else {
-							throw new Error("Invalid upload metadata: missing url or urls");
+							throw new Error("Invalid upload metadata: missing url or urls", redactedAttachmentCauseOptions(fileUploadError));
 						}
 
 						if (onProgress) {
 							onProgress(95); // Almost done
 						}
 					} catch (signedUrlError) {
-						console.error("Signed URL upload failed:", signedUrlError);
+						console.error("Signed URL upload failed:", redactedAttachmentCause(signedUrlError));
 
 						// Try data URL approach before falling back to metadata-only
 						try {
@@ -861,7 +875,7 @@ export class AttachmentService {
 								parent_id: component.id,
 							});
 						} catch (dataUrlError) {
-							console.error("Data URL approach failed:", dataUrlError);
+							console.error("Data URL approach failed:", redactedAttachmentCause(dataUrlError));
 
 							// Fallback to metadata-only approach if all upload attempts failed
 							console.log(
@@ -932,7 +946,7 @@ export class AttachmentService {
 
 					console.log(`Also added component to ftrack.unmanaged location`);
 				}
-			} catch (unmanagedError) {
+			} catch {
 				console.log("No ftrack.unmanaged location found, continuing anyway");
 			}
 
@@ -954,7 +968,7 @@ export class AttachmentService {
 
 					console.log(`Also added component to ftrack.origin location`);
 				}
-			} catch (originError) {
+			} catch {
 				console.log("No ftrack.origin location found, continuing anyway");
 			}
 
@@ -995,7 +1009,7 @@ export class AttachmentService {
 			const componentId = uuidv4();
 			console.log(`Creating component with ID: ${componentId}`);
 
-			const componentResponse = await session.create("FileComponent", {
+			await session.create("FileComponent", {
 				id: componentId,
 				name: "ftrackreview-image",
 				file_type: `.${file.name.split(".").pop()}`,
@@ -1182,9 +1196,8 @@ export class AttachmentService {
 				`Attached ${successCount}/${componentIds.length} components to note ${noteId}`,
 			);
 
-			// Consider it successful if at least one component was attached
-			// This prevents an all-or-nothing approach that could cause notes to be rejected
-			return successCount > 0 || componentIds.length === 0;
+			// A partially linked note is not a complete publication.
+			return successCount === componentIds.length;
 		} catch (error) {
 			console.error(`Error attaching components to note ${noteId}:`, error);
 			return false;
@@ -1276,7 +1289,9 @@ export class AttachmentService {
 		// Check file size if it's a File object
 		if (attachment.file instanceof File) {
 			const fileSizeMB = attachment.file.size / (1024 * 1024);
-			if (fileSizeMB > 100) {
+			if (attachment.file.size === 0) {
+				errors.push("Attachment data is missing; reattach the original file.");
+			} else if (fileSizeMB > 100) {
 				errors.push(
 					`File size (${fileSizeMB.toFixed(2)}MB) exceeds maximum size of 100MB`,
 				);
@@ -1382,7 +1397,7 @@ export class AttachmentService {
 
 			console.log(`Creating FileComponent with ID: ${componentId}`);
 
-			const componentResponse = await session.create("FileComponent", {
+			await session.create("FileComponent", {
 				id: componentId,
 				name: fileName.split(".")[0], // Without extension
 				file_type: `.${extension}`,
@@ -1437,7 +1452,7 @@ export class AttachmentService {
 					onProgress(80);
 				}
 			} catch (uploadError) {
-				console.error("First upload approach failed:", uploadError);
+				console.error("First upload approach failed:", redactedAttachmentCause(uploadError));
 
 				// Try second approach with component/file endpoint
 				try {
@@ -1461,7 +1476,7 @@ export class AttachmentService {
 
 					if (!uploadResponse.ok) {
 						throw new Error(
-							`Upload failed with status ${uploadResponse.status}: ${uploadResponse.statusText}`,
+							`Upload failed with status ${uploadResponse.status}: ${uploadResponse.statusText}`, redactedAttachmentCauseOptions(uploadError),
 						);
 					}
 
@@ -1472,7 +1487,7 @@ export class AttachmentService {
 						onProgress(80);
 					}
 				} catch (secondError) {
-					console.error("Second upload approach failed:", secondError);
+					console.error("Second upload approach failed:", redactedAttachmentCause(secondError));
 
 					// Fall back to third approach: direct file adding with component/add
 					try {
@@ -1498,7 +1513,7 @@ export class AttachmentService {
 
 						if (!uploadResponse.ok) {
 							throw new Error(
-								`Upload failed with status ${uploadResponse.status}: ${uploadResponse.statusText}`,
+								`Upload failed with status ${uploadResponse.status}: ${uploadResponse.statusText}`, redactedAttachmentCauseOptions(secondError),
 							);
 						}
 
@@ -1519,12 +1534,16 @@ export class AttachmentService {
 							onProgress(80);
 						}
 					} catch (thirdError) {
-						console.error("All upload approaches failed:", thirdError);
+						console.error("All upload approaches failed:", redactedAttachmentCause(thirdError));
 						console.log(
 							"Creating ComponentLocation only, which might not work without file content",
 						);
 					}
 				}
+			}
+
+			if (!uploadSuccess) {
+				return { success: false, error: new Error("Attachment file upload failed") };
 			}
 
 			// Step 3: Create ComponentLocation
@@ -1613,9 +1632,7 @@ export class AttachmentService {
 			);
 
 			// 2. Create the note
-			console.log(
-				`Creating note with content: ${noteContent.substring(0, 50)}${noteContent.length > 50 ? "..." : ""}`,
-			);
+			console.log("Creating note");
 			const noteResponse = await session.create("Note", {
 				content: noteContent,
 				parent_id: parentId,
@@ -1808,8 +1825,22 @@ export class AttachmentService {
 					})),
 				);
 
-				// Continue with valid attachments only
-				attachments = validation.validAttachments;
+				// Never silently drop invalid user attachments.
+				return {
+					success: false,
+					attachmentResults: {
+						uploaded: 0,
+						failed: validation.invalidAttachments.filter(
+							(entry) => entry.errors.length > 0,
+						).length,
+						componentIds: [],
+						errors: [
+							new Error(
+								"One or more attachments are invalid or unavailable. Reattach the original files.",
+							),
+						],
+					},
+				};
 			}
 
 			// Skip the entire process if no valid attachments and no content
@@ -1830,13 +1861,8 @@ export class AttachmentService {
 			// 1. Upload all attachments first
 			console.log(`Uploading ${attachments.length} attachments`);
 
-			// Track overall progress for all attachments
-			let overallProgress = 0;
-			const progressStep =
-				attachments.length > 0 ? 100 / attachments.length : 0;
-
 			const results = await Promise.all(
-				attachments.map(async (attachment, index) => {
+				attachments.map(async (attachment) => {
 					try {
 						const result =
 							await AttachmentService.uploadAttachmentWithCreateComponent(
@@ -1846,14 +1872,6 @@ export class AttachmentService {
 									if (onProgress) {
 										// Update the specific attachment progress
 										onProgress(attachment, progress);
-
-										// Calculate overall progress
-										const attachmentContribution =
-											progressStep * (progress / 100);
-										overallProgress = Math.min(
-											95, // Cap at 95% to leave room for note creation
-											progressStep * index + attachmentContribution,
-										);
 									}
 								},
 							);
@@ -1907,10 +1925,21 @@ export class AttachmentService {
 				}
 			});
 
+			// Do not create a note while required uploads are incomplete.
+			if (failed.length > 0 || componentIds.length !== attachments.length) {
+				return {
+					success: false,
+					attachmentResults: {
+						uploaded: componentIds.length,
+						failed: attachments.length - componentIds.length,
+						componentIds,
+						errors,
+					},
+				};
+			}
+
 			// 2. Create the note
-			console.log(
-				`Creating note with content: ${noteContent.substring(0, 50)}${noteContent.length > 50 ? "..." : ""}`,
-			);
+			console.log("Creating note");
 
 			// Prepare note data
 			const noteData: Record<string, any> = {
@@ -1972,6 +2001,7 @@ export class AttachmentService {
 			}
 
 			// 3. Link attachments to the note
+			let linkedAll = true;
 			if (componentIds.length > 0 && noteId) {
 				console.log(
 					`Linking ${componentIds.length} attachments to note ${noteId}`,
@@ -1988,9 +2018,11 @@ export class AttachmentService {
 					);
 
 					if (!linkResult) {
+						linkedAll = false;
 						errors.push(new Error("Failed to link some attachments to note"));
 					}
 				} catch (linkError) {
+					linkedAll = false;
 					console.error("Error linking attachments to note:", linkError);
 					errors.push(
 						linkError instanceof Error
@@ -2000,9 +2032,9 @@ export class AttachmentService {
 				}
 			}
 
-			// Final result
+			// Retain the remote note ID if linking failed; a retry may duplicate it.
 			return {
-				success: true,
+				success: linkedAll,
 				noteId: noteId as string,
 				attachmentResults: {
 					uploaded: componentIds.length,

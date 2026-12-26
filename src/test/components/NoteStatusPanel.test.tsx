@@ -1,7 +1,6 @@
 /**
  * @fileoverview Minimal smoke tests for NoteStatusPanel.tsx
  */
-import React from "react";
 import {
 	render,
 	act,
