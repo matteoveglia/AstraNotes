@@ -3,10 +3,13 @@ import { renderHook, act } from "@testing-library/react";
 import { usePlaylistsStore } from "@/store/playlistsStore";
 import { db } from "@/store/db";
 import { TestDataFactory } from "@/test/utils/testHelpers";
-import { createPlaylistServiceMock } from "@/test/utils/createPlaylistServiceMock";
 
-const { service: playlistService, mocks: playlistMocks } = vi.hoisted(() =>
-	createPlaylistServiceMock(),
+const { service: playlistService, mocks: playlistMocks } = await vi.hoisted(
+	async () => {
+		const { createPlaylistServiceMock } =
+			await import("@/test/utils/createPlaylistServiceMock");
+		return createPlaylistServiceMock();
+	},
 );
 
 const mockGetPlaylists = playlistMocks.getPlaylists;

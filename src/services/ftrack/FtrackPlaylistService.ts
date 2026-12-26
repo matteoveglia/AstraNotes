@@ -39,22 +39,24 @@ export class FtrackPlaylistService
 		}
 	}
 
-	private currentUserId: string | null = null;
+	private readonly userIdBySession = new WeakMap<Session, string>();
 
 	private async ensureCurrentUser(session: Session): Promise<string> {
-		if (this.currentUserId) return this.currentUserId!;
-		const username = this.getSettings()?.apiUser;
+		const cached = this.userIdBySession.get(session);
+		if (cached) return cached;
+		const username = session.apiUser;
 		if (!username) {
 			throw new Error("No API user configured");
 		}
 		const result = await session.query(
-			`select id from User where username is "${username}"`,
+			`select id from User where username is ${JSON.stringify(username)}`,
 		);
 		if (!result?.data?.length) {
 			throw new Error("Could not determine current user in ftrack");
 		}
-		this.currentUserId = result.data[0].id;
-		return this.currentUserId!;
+		const userId = result.data[0].id;
+		this.userIdBySession.set(session, userId);
+		return userId;
 	}
 
 	private mapVersionsToPlaylist(versions: any[]): AssetVersion[] {

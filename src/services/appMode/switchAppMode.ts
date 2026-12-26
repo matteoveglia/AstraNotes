@@ -1,10 +1,9 @@
 import { useAppModeStore, type AppMode } from "@/store/appModeStore";
-import { playlistStore } from "@/store/playlist";
 import { clearThumbnailCache } from "@/services/thumbnailService";
 import { db } from "@/store/db";
 
 interface SwitchOptions {
-	/** Optional callback invoked before caches are cleared (e.g. close UI state). */
+	/** Optional callback invoked after the safe DB reset, before reload. */
 	onBeforeReset?: () => void;
 }
 
@@ -19,19 +18,32 @@ export async function switchAppMode(
 		return;
 	}
 
-	store.setMode(mode);
-
-	options?.onBeforeReset?.();
-
+	const previousSeed = store.demoSeedVersion;
 	try {
-		clearThumbnailCache();
+		await db.clearCache({
+			protectLocalWork: currentMode === "real",
+			beforeReset: () => {
+				options?.onBeforeReset?.();
+				try {
+					clearThumbnailCache();
+				} catch (error) {
+					console.warn(
+						"[switchAppMode] Failed to clear thumbnail cache",
+						error,
+					);
+				}
+			},
+			beforeReload: () => {
+				// The page is about to reload. Avoid triggering old-page
+				// listeners before the new mode can initialize from scratch.
+				store.setMode(mode, { silent: true });
+			},
+		});
 	} catch (error) {
-		console.warn("[switchAppMode] Failed to clear thumbnail cache", error);
-	}
-
-	try {
-		await db.clearCache();
-	} catch (error) {
+		if (useAppModeStore.getState().appMode !== currentMode) {
+			store.setMode(currentMode, { silent: true });
+			store.setDemoSeedVersion(previousSeed);
+		}
 		console.error("[switchAppMode] Failed to clear application cache", error);
 		throw error;
 	}

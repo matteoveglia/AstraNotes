@@ -3,10 +3,13 @@ import "fake-indexeddb/auto";
 import { db } from "@/store/db";
 import { playlistStore, PlaylistRepository } from "@/store/playlist";
 import type { PlaylistEntity } from "@/store/playlist/types";
-import { createPlaylistServiceMock } from "@/test/utils/createPlaylistServiceMock";
 
-const { service: playlistService, mocks: playlistMocks } = vi.hoisted(() =>
-	createPlaylistServiceMock(),
+const { service: playlistService, mocks: playlistMocks } = await vi.hoisted(
+	async () => {
+		const { createPlaylistServiceMock } =
+			await import("@/test/utils/createPlaylistServiceMock");
+		return createPlaylistServiceMock();
+	},
 );
 
 const mockGetPlaylistVersions = playlistMocks.getPlaylistVersions;
@@ -96,8 +99,8 @@ describe("PlaylistStore conversions", () => {
 		const ui = await playlistStore.getPlaylist(id);
 		expect(ui).toBeTruthy();
 		expect(ui!.versions?.length || 0).toBe(1);
-		expect(ui.versions![0].id).toBe("v1");
-		expect(ui.versions![0].name).toBe("Shot 010");
-		expect(ui.versions![0].version).toBe(1);
+		expect(ui!.versions![0].id).toBe("v1");
+		expect(ui!.versions![0].name).toBe("Shot 010");
+		expect(ui!.versions![0].version).toBe(1);
 	});
 });

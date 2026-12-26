@@ -1047,9 +1047,8 @@ export class PlaylistStore extends SimpleEventEmitter {
 				// 3) Flag playlist as deleted in ftrack (DB + UI list)
 				try {
 					await this.repository.updatePlaylist(playlistId, {
-						// @ts-expect-error allow loose field in updates
 						deletedInFtrack: true,
-					} as any);
+					});
 
 					// Emit update event
 					this.emit("playlist-updated", {

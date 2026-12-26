@@ -6,7 +6,6 @@ import {
 	TestDatabaseHelpers,
 	TestConsoleHelpers,
 } from "../utils/testHelpers";
-import { createPlaylistServiceMock } from "@/test/utils/createPlaylistServiceMock";
 
 const {
 	service: playlistService,
@@ -17,8 +16,10 @@ const {
 		createReviewSession: mockCreateReviewSession,
 		addVersionsToPlaylist: mockAddVersionsToPlaylist,
 	},
-} = vi.hoisted(() =>
-	createPlaylistServiceMock({
+} = await vi.hoisted(async () => {
+	const { createPlaylistServiceMock } =
+		await import("@/test/utils/createPlaylistServiceMock");
+	return createPlaylistServiceMock({
 		getPlaylistVersions: vi.fn(async () => []),
 		getPlaylists: vi.fn(async () => []),
 		getLists: vi.fn(async () => []),
@@ -36,8 +37,8 @@ const {
 				success: true,
 			}),
 		),
-	}),
-);
+	});
+});
 
 vi.mock("@/services/client", () => ({
 	playlistClient: vi.fn(() => playlistService),
@@ -56,7 +57,6 @@ vi.mock("@/services/ftrack/FtrackNoteService", () => ({
 // Import store AFTER setting up mocks
 import { playlistStore } from "@/store/playlist";
 import { ftrackNoteService } from "@/services/ftrack/FtrackNoteService";
-import { ftrackPlaylistService } from "@/services/ftrack/FtrackPlaylistService";
 
 describe("Critical Workflows Integration Tests", () => {
 	beforeEach(async () => {
@@ -271,9 +271,7 @@ describe("Critical Workflows Integration Tests", () => {
 			const freshFtrackVersions = TestDataFactory.createAssetVersions(1, {
 				id: "fresh-version",
 			});
-			vi.mocked(ftrackPlaylistService.getPlaylistVersions).mockResolvedValue(
-				freshFtrackVersions,
-			);
+			mockGetPlaylistVersions.mockResolvedValue(freshFtrackVersions);
 
 			const result = await playlistStore.refreshPlaylist(playlist.id);
 			expect(result.success).toBe(true);

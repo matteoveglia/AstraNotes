@@ -24,6 +24,7 @@ type SessionReadyState =
 export class BaseFtrackClient {
 	private static settings: FtrackSettings | null = null;
 	private static sessionState: SessionReadyState = { kind: "idle" };
+	private static sessionGeneration = 0;
 
 	constructor() {
 		BaseFtrackClient.ensureSettingsLoaded();
@@ -60,7 +61,7 @@ export class BaseFtrackClient {
 
 		const initialization = BaseFtrackClient.ensureSessionInitializing();
 		const session = await initialization;
-		if (!session) {
+		if (!session || BaseFtrackClient.getExistingSession() !== session) {
 			throw new Error("Failed to initialise ftrack session – check settings");
 		}
 		return session;
@@ -132,6 +133,7 @@ export class BaseFtrackClient {
 	}
 
 	private static resetSession() {
+		BaseFtrackClient.sessionGeneration += 1;
 		if (BaseFtrackClient.sessionState.kind === "ready") {
 			try {
 				const maybeClosable = BaseFtrackClient.sessionState
@@ -170,6 +172,7 @@ export class BaseFtrackClient {
 			return Promise.resolve(null);
 		}
 
+		const generation = BaseFtrackClient.sessionGeneration;
 		const initializationPromise = (async () => {
 			try {
 				const session = new Session(
@@ -181,6 +184,11 @@ export class BaseFtrackClient {
 					},
 				);
 				await session.initializing;
+				// Credentials changed while the server/schema handshake was
+				// pending. Never re-install an old authenticated session.
+				if (generation !== BaseFtrackClient.sessionGeneration) {
+					return null;
+				}
 				debugLog("[BaseFtrackClient] Session initialised successfully");
 				BaseFtrackClient.sessionState = { kind: "ready", session };
 				return session;
@@ -194,7 +202,9 @@ export class BaseFtrackClient {
 					errorMessage:
 						error instanceof Error ? error.message : String(error ?? ""),
 				});
-				BaseFtrackClient.sessionState = { kind: "idle" };
+				if (generation === BaseFtrackClient.sessionGeneration) {
+					BaseFtrackClient.sessionState = { kind: "idle" };
+				}
 				return null;
 			}
 		})();

@@ -146,6 +146,21 @@ export interface CachedPlaylist {
 
 // Legacy interfaces removed - no migration needed per user directive
 
+export class LocalWorkWouldBeLostError extends Error {
+	constructor() {
+		super(
+			"Your local playlists, draft notes or attachments would be lost. Publish or save your work before switching to Demo Mode.",
+		);
+		this.name = "LocalWorkWouldBeLostError";
+	}
+}
+
+interface ModeSwitchReset {
+	protectLocalWork: boolean;
+	beforeReset?: () => void;
+	beforeReload: () => void;
+}
+
 export class AstraNotesDB extends Dexie {
 	// New unified tables with stable UUIDs
 	playlists!: Table<PlaylistRecord>;
@@ -220,42 +235,89 @@ export class AstraNotesDB extends Dexie {
 	}
 
 	/**
-	 * Clear database - nukes the entire IndexedDB database
-	 * Does NOT touch localStorage settings (preserves API keys, theme, etc.)
-	 * Only resets minimal playlist state and reloads the app
+	 * Clear the application cache. When switching modes, check live data and
+	 * clear tables in the same transaction so a refused switch cannot delete
+	 * local work or change the persisted mode.
 	 */
-	async clearCache() {
+	async clearCache(modeSwitch?: ModeSwitchReset) {
 		try {
-			console.log("Clearing entire database...");
+			if (modeSwitch) {
+				await this.transaction(
+					"rw",
+					this.playlists,
+					this.versions,
+					this.attachments,
+					async () => {
+						if (modeSwitch.protectLocalWork) {
+							const localPlaylist = await this.playlists
+								.filter(
+									(playlist) =>
+										!playlist.id.startsWith("quick-notes-") &&
+										((!playlist.ftrackId &&
+											playlist.localStatus !== "synced") ||
+											playlist.deletedInFtrack === true ||
+											playlist.localStatus === "draft" ||
+											playlist.localStatus === "ready_to_sync" ||
+											playlist.ftrackSyncStatus === "not_synced"),
+								)
+								.first();
+							const versions = await this.versions.toArray();
+							const draft = versions.some(
+								(version) =>
+									version.noteStatus !== "published" &&
+									(Boolean(version.draftContent?.trim()) ||
+										Boolean(version.attachments?.length)),
+							);
+							// Attachment-only notes can be marked "empty"; only
+							// attachments belonging to a published note are safe.
+							const published = new Set(
+								versions
+									.filter((version) => version.noteStatus === "published")
+									.map((version) =>
+										JSON.stringify([version.playlistId, version.id]),
+									),
+							);
+							const draftAttachment = await this.attachments
+								.filter(
+									(attachment) =>
+										!published.has(
+											JSON.stringify([
+												attachment.playlistId,
+												attachment.versionId,
+											]),
+										),
+								)
+								.first();
+							if (localPlaylist || draft || draftAttachment) {
+								throw new LocalWorkWouldBeLostError();
+							}
+						}
 
-			// Close current connection
-			this.close();
+						await this.attachments.clear();
+						await this.versions.clear();
+						await this.playlists.clear();
+					},
+				);
+			} else {
+				// Explicitly destructive Clear Cache & DB command.
+				this.close();
+				const deleteRequest = indexedDB.deleteDatabase("AstraNotesDB");
+				await new Promise((resolve, reject) => {
+					deleteRequest.onsuccess = () => resolve(true);
+					deleteRequest.onerror = () =>
+						reject(new Error("Could not delete database"));
+				});
+			}
 
-			// Delete the entire IndexedDB database
-			const deleteRequest = indexedDB.deleteDatabase("AstraNotesDB");
-
-			await new Promise((resolve, reject) => {
-				deleteRequest.onsuccess = () => {
-					console.log("Database deleted successfully");
-					resolve(true);
-				};
-				deleteRequest.onerror = () => {
-					reject(new Error("Could not delete database"));
-				};
-			});
-
-			// Only reset minimal playlist state - do NOT touch other localStorage settings
-			// Use default project-scoped Quick Notes ID
+			modeSwitch?.beforeReset?.();
+			// Only reset minimal playlist state; keep credentials/preferences.
 			const defaultQuickNotesId = "quick-notes-default";
 			localStorage.setItem("active-playlist", defaultQuickNotesId);
 			localStorage.setItem(
 				"playlist-tabs",
 				JSON.stringify([defaultQuickNotesId]),
 			);
-
-			console.log("Database cleared successfully - reloading app");
-
-			// Force a full page reload to restart with fresh database
+			modeSwitch?.beforeReload();
 			window.location.reload();
 		} catch (error) {
 			console.error("Failed to clear database:", error);
