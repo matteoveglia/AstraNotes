@@ -31,7 +31,9 @@ jobs:
           node-version: '22.24.0'
           package-manager-cache: false
       - name: Install pinned package manager
-        run: npm install --global pnpm@9.15.4 --ignore-scripts
+        run: corepack enable pnpm
+      - name: Report package manager version
+        run: pnpm --version
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Check types
@@ -60,12 +62,19 @@ jobs:
           node-version: '22.24.0'
           package-manager-cache: false
       - name: Install pinned package manager
-        run: npm install --global pnpm@9.15.4 --ignore-scripts
+        run: corepack enable pnpm
+      - name: Report package manager version
+        run: pnpm --version
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Create non-secret build environment
         shell: bash
         run: printf 'SENTRY_TAURI=""\nVITE_SENTRY_DSN=""\n' > .env
+      - name: Verify installed Tauri CLI
+        run: pnpm exec tauri --version
+      - name: Verify installed esbuild binary
+        run: >-
+          node -e "const r=require('node:module').createRequire(require.resolve('tsx/package.json')); r('esbuild').transformSync('let x: number = 1', {loader:'ts'})"
       - name: Build frontend for native check
         run: pnpm exec vite build
       - name: Select declared Rust version

@@ -19,7 +19,6 @@ permissions:
   contents: read
 
 env:
-  PNPM_VERSION: "9.15.4"
   NODE_VERSION: "22.24.0"
   RELEASE_VERSION: ${{ github.event.inputs.version }}
 
@@ -63,10 +62,12 @@ jobs:
           package-manager-cache: false
 
       - name: Install pnpm
-        run: npm install --global pnpm@${{ env.PNPM_VERSION }} --ignore-scripts
+        run: corepack enable pnpm
+      - name: Report package manager version
+        run: pnpm --version
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --ignore-scripts
 
       - name: Create .env file
         run: |
@@ -131,10 +132,12 @@ jobs:
           package-manager-cache: false
 
       - name: Install pnpm
-        run: npm install --global pnpm@${{ env.PNPM_VERSION }} --ignore-scripts
+        run: corepack enable pnpm
+      - name: Report package manager version
+        run: pnpm --version
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --ignore-scripts
 
       - name: Create .env file
         run: |
