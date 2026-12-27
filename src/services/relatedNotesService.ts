@@ -12,12 +12,7 @@ import {
 	type NoteLabel,
 	type NoteAttachment,
 	type RawNoteData,
-	RawUserData,
-	RawVersionData,
-	RawLabelLinkData,
-	RawAttachmentData,
 	type ShotNotesCache,
-	NotesLoadingProgress,
 	type NotesLoadingError,
 } from "@/types/relatedNotes";
 import { useAppModeStore } from "@/store/appModeStore";

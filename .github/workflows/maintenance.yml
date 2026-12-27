@@ -1,0 +1,89 @@
+name: Maintenance checks
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: maintenance-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SENTRY_AUTH_TOKEN: ''
+  SENTRY_TAURI: ''
+  VITE_SENTRY_DSN: ''
+
+jobs:
+  frontend:
+    name: Frontend checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.24.0'
+          package-manager-cache: false
+      - name: Install pinned package manager
+        run: corepack enable pnpm
+      - name: Report package manager version
+        run: pnpm --version
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Check types
+        run: pnpm typecheck
+      - name: Lint source (read-only)
+        run: pnpm exec eslint "src/**/*.{js,jsx,ts,tsx}"
+      - name: Run tests
+        run: pnpm test
+      - name: Build frontend
+        run: pnpm build
+
+  native:
+    name: Native check (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.24.0'
+          package-manager-cache: false
+      - name: Install pinned package manager
+        run: corepack enable pnpm
+      - name: Report package manager version
+        run: pnpm --version
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Create non-secret build environment
+        shell: bash
+        run: printf 'SENTRY_TAURI=""\nVITE_SENTRY_DSN=""\n' > .env
+      - name: Verify installed Tauri CLI
+        run: pnpm exec tauri --version
+      - name: Verify installed esbuild binary
+        run: >-
+          node -e "const r=require('node:module').createRequire(require.resolve('tsx/package.json')); r('esbuild').transformSync('let x: number = 1', {loader:'ts'})"
+      - name: Build frontend for native check
+        run: pnpm exec vite build
+      - name: Select declared Rust version
+        shell: bash
+        run: |
+          version=$(sed -n 's/^rust-version = "\(.*\)"/\1/p' src-tauri/Cargo.toml)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          rustup toolchain install "$version" --profile minimal
+          echo "RUST_TOOLCHAIN=$version" >> "$GITHUB_ENV"
+      - name: Check native application with locked dependencies
+        shell: bash
+        run: cargo "+$RUST_TOOLCHAIN" check --locked --manifest-path src-tauri/Cargo.toml

@@ -19,14 +19,22 @@ export default defineConfig({
 	plugins: [
 		react(),
 		tailwindcss(),
-		sentryVitePlugin({
-			org: "astra-lumen-images-inc",
-			project: "astranotes-react",
-			authToken: process.env.SENTRY_AUTH_TOKEN,
-			sourcemaps: {
-				assets: "./dist/**",
-			},
-		}),
+		// Ordinary local builds and CI tests must not initialize Sentry's
+		// network-capable upload plugin. A release operator can opt in by
+		// explicitly providing a token, with build telemetry disabled.
+		...(process.env.SENTRY_AUTH_TOKEN
+			? [
+					sentryVitePlugin({
+						org: "astra-lumen-images-inc",
+						project: "astranotes-react",
+						authToken: process.env.SENTRY_AUTH_TOKEN,
+						telemetry: false,
+						sourcemaps: {
+							assets: "./dist/**",
+						},
+					}),
+				]
+			: []),
 	],
 	resolve: {
 		alias: {

@@ -1,12 +1,14 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { usePlaylistsStore } from "@/store/playlistsStore";
-import type { Playlist } from "@/types";
 import { db } from "@/store/db";
 import { TestDataFactory } from "@/test/utils/testHelpers";
-import { createPlaylistServiceMock } from "@/test/utils/createPlaylistServiceMock";
 
-const { service: playlistService, mocks: playlistMocks } = vi.hoisted(() =>
-	createPlaylistServiceMock(),
+const { service: playlistService, mocks: playlistMocks } = await vi.hoisted(
+	async () => {
+		const { createPlaylistServiceMock } =
+			await import("@/test/utils/createPlaylistServiceMock");
+		return createPlaylistServiceMock();
+	},
 );
 
 const mockGetPlaylists = playlistMocks.getPlaylists;
@@ -179,8 +181,6 @@ describe("Playlist Deduplication Performance Tests", () => {
 
 			mockGetPlaylists.mockResolvedValue(ftrackPlaylists);
 			mockGetLists.mockResolvedValue([]);
-
-			const store = usePlaylistsStore.getState();
 
 			const startTime = performance.now();
 

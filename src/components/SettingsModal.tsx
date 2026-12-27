@@ -22,13 +22,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { ftrackAuthService } from "../services/ftrack/FtrackAuthService";
-import { db } from "../store/db";
+import { db, LocalWorkWouldBeLostError } from "../store/db";
 import { playlistStore } from "../store/playlist";
 import { useSettings } from "../store/settingsStore";
 import { useLabelStore } from "../store/labelStore";
 import { useThumbnailSettingsStore } from "../store/thumbnailSettingsStore";
 import { clearThumbnailCache } from "../services/thumbnailService";
-import { usePlaylistsStore } from "../store/playlistsStore";
 import { useConnectionStatus } from "../hooks/useConnectionStatus";
 import {
 	Select,
@@ -78,6 +77,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 	const { appMode } = useAppModeStore();
 	const isDemoMode = appMode === "demo";
 	const [isModeDialogOpen, setIsModeDialogOpen] = useState(false);
+	const [isClearCacheDialogOpen, setIsClearCacheDialogOpen] = useState(false);
+	const [modeSwitchError, setModeSwitchError] = useState<string | null>(null);
 	const [pendingMode, setPendingMode] = useState<AppMode | null>(null);
 	const [isSwitchingMode, setIsSwitchingMode] = useState(false);
 	const [showApiKey, setShowApiKey] = useState(false);
@@ -225,6 +226,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 	};
 
 	const openModeDialog = (mode: AppMode) => {
+		setModeSwitchError(null);
 		setPendingMode(mode);
 		setIsModeDialogOpen(true);
 	};
@@ -243,19 +245,23 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 		}
 
 		setIsSwitchingMode(true);
-		setError(null);
+		setModeSwitchError(null);
 
 		try {
 			await switchAppMode(pendingMode, {
 				onBeforeReset: onCloseAllPlaylists,
 			});
-		} catch (err) {
-			console.error("Failed to switch application mode:", err);
-			setError("Failed to switch application mode. Please try again.");
-		} finally {
-			setIsSwitchingMode(false);
 			setPendingMode(null);
 			setIsModeDialogOpen(false);
+		} catch (err) {
+			console.error("Failed to switch application mode:", err);
+			setModeSwitchError(
+				err instanceof LocalWorkWouldBeLostError
+					? err.message
+					: "Failed to switch application mode. Please try again.",
+			);
+		} finally {
+			setIsSwitchingMode(false);
 		}
 	};
 
@@ -567,7 +573,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 								<Button
 									variant="destructive"
 									size="default"
-									onClick={handleClearCache}
+									onClick={() => setIsClearCacheDialogOpen(true)}
 									disabled={isLoading}
 								>
 									{isLoading ? "Clearing..." : "Clear Cache & DB"}
@@ -598,6 +604,28 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 			</DialogContent>
 
 			<AlertDialog
+				open={isClearCacheDialogOpen}
+				onOpenChange={setIsClearCacheDialogOpen}
+			>
+				<AlertDialogContent>
+					<AlertDialogHeader>
+						<AlertDialogTitle>Clear Cache & DB?</AlertDialogTitle>
+						<AlertDialogDescription>
+							This permanently deletes all local playlists, unpublished notes
+							and attachments, along with cached data. Save or publish anything
+							you need before continuing. This cannot be undone.
+						</AlertDialogDescription>
+					</AlertDialogHeader>
+					<AlertDialogFooter>
+						<AlertDialogCancel>Cancel</AlertDialogCancel>
+						<AlertDialogAction onClick={handleClearCache} disabled={isLoading}>
+							Delete local data
+						</AlertDialogAction>
+					</AlertDialogFooter>
+				</AlertDialogContent>
+			</AlertDialog>
+
+			<AlertDialog
 				open={isModeDialogOpen}
 				onOpenChange={(open) =>
 					!open
@@ -615,7 +643,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 						<AlertDialogDescription className="space-y-2 text-sm">
 							<p>
 								{pendingMode === "demo"
-									? "Demo Mode runs AstraNotes offline with temporary mock data, clears cached playlists, and restarts the app."
+									? "Demo Mode runs AstraNotes offline with temporary mock data, clears cached data, and restarts the app. Save or publish local work first."
 									: "Disabling Demo Mode clears temporary demo data, restores the live ftrack workflow, and restarts the app."}
 							</p>
 							{pendingMode === "demo" && (
@@ -638,6 +666,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 								</p>
 							)}
 						</AlertDialogDescription>
+						{modeSwitchError && (
+							<p role="alert" className="text-red-500 text-sm">
+								{modeSwitchError}
+							</p>
+						)}
 					</AlertDialogHeader>
 					<AlertDialogFooter>
 						<AlertDialogCancel
@@ -647,7 +680,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 							Cancel
 						</AlertDialogCancel>
 						<AlertDialogAction
-							onClick={confirmModeSwitch}
+							onClick={(event) => {
+								event.preventDefault();
+								void confirmModeSwitch();
+							}}
 							disabled={isSwitchingMode}
 						>
 							{isSwitchingMode

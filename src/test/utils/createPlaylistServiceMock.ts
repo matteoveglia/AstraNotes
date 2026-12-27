@@ -1,4 +1,4 @@
-import { vi } from "vitest";
+import { vi, type Mock } from "vitest";
 import type {
 	CreatePlaylistRequest,
 	CreatePlaylistResponse,
@@ -10,17 +10,9 @@ import type {
 } from "@/types";
 import type { PlaylistServiceContract } from "@/services/client/types";
 
-interface PlaylistServiceMocks {
-	getProjects: ReturnType<typeof vi.fn>;
-	getPlaylists: ReturnType<typeof vi.fn>;
-	getLists: ReturnType<typeof vi.fn>;
-	getPlaylistCategories: ReturnType<typeof vi.fn>;
-	getListCategories: ReturnType<typeof vi.fn>;
-	getPlaylistVersions: ReturnType<typeof vi.fn>;
-	createReviewSession: ReturnType<typeof vi.fn>;
-	createList: ReturnType<typeof vi.fn>;
-	addVersionsToPlaylist: ReturnType<typeof vi.fn>;
-}
+type PlaylistServiceMocks = {
+	[K in keyof PlaylistServiceContract]: Mock<PlaylistServiceContract[K]>;
+};
 
 const buildCreateResponse = (
 	request: CreatePlaylistRequest,
@@ -35,19 +27,19 @@ export const createPlaylistServiceMock = (
 	overrides: Partial<PlaylistServiceMocks> = {},
 ): { service: PlaylistServiceContract; mocks: PlaylistServiceMocks } => {
 	const mocks: PlaylistServiceMocks = {
-		getProjects: vi.fn(async () => [] as Project[]),
-		getPlaylists: vi.fn(async () => [] as Playlist[]),
-		getLists: vi.fn(async () => [] as Playlist[]),
-		getPlaylistCategories: vi.fn(async () => [] as PlaylistCategory[]),
-		getListCategories: vi.fn(async () => [] as PlaylistCategory[]),
-		getPlaylistVersions: vi.fn(async () => [] as AssetVersion[]),
-		createReviewSession: vi.fn(async (request: CreatePlaylistRequest) =>
+		getProjects: vi.fn<PlaylistServiceContract["getProjects"]>(async () => [] as Project[]),
+		getPlaylists: vi.fn<PlaylistServiceContract["getPlaylists"]>(async () => [] as Playlist[]),
+		getLists: vi.fn<PlaylistServiceContract["getLists"]>(async () => [] as Playlist[]),
+		getPlaylistCategories: vi.fn<PlaylistServiceContract["getPlaylistCategories"]>(async () => [] as PlaylistCategory[]),
+		getListCategories: vi.fn<PlaylistServiceContract["getListCategories"]>(async () => [] as PlaylistCategory[]),
+		getPlaylistVersions: vi.fn<PlaylistServiceContract["getPlaylistVersions"]>(async () => [] as AssetVersion[]),
+		createReviewSession: vi.fn<PlaylistServiceContract["createReviewSession"]>(async (request: CreatePlaylistRequest) =>
 			buildCreateResponse({ ...request, type: "reviewsession" }),
 		),
-		createList: vi.fn(async (request: CreatePlaylistRequest) =>
+		createList: vi.fn<PlaylistServiceContract["createList"]>(async (request: CreatePlaylistRequest) =>
 			buildCreateResponse({ ...request, type: "list" }),
 		),
-		addVersionsToPlaylist: vi.fn(
+		addVersionsToPlaylist: vi.fn<PlaylistServiceContract["addVersionsToPlaylist"]>(
 			async (
 				playlistId: string,
 				versionIds: string[],

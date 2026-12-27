@@ -158,17 +158,6 @@ export const PublishProgressModal: React.FC<PublishProgressModalProps> = ({
 		}
 	};
 
-	const getStatusIcon = () => {
-		switch (state) {
-			case "loading":
-				return null;
-			case "success":
-				return <CheckCircle className="h-5 w-5 pr-1.5 text-green-500" />;
-			case "error":
-				return <AlertCircle className="h-5 w-5 pr-1.5 text-red-500" />;
-		}
-	};
-
 	const getStatusText = () => {
 		switch (state) {
 			case "loading":

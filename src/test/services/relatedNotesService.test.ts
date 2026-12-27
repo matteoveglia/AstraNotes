@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { RelatedNotesService } from "@/services/relatedNotesService";
-import type { ShotNote } from "@/types/relatedNotes";
 
 // Mock the BaseFtrackClient
 vi.mock("@/services/ftrack/BaseFtrackClient", () => ({

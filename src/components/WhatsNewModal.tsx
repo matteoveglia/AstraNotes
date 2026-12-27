@@ -100,16 +100,23 @@ export const WhatsNewModal: React.FC<WhatsNewModalProps> = ({
 
 				<div className="h-[500px] overflow-y-auto py-4">
 					<ErrorBoundary
-						fallback={(error, resetError) => (
+						fallback={(_error, resetError) => (
 							<div className="flex items-center justify-center h-full">
 								<div className="text-center max-w-md">
 									<h3 className="font-medium mb-2">
 										Failed to load release notes
 									</h3>
 									<p className="text-sm text-muted-foreground mb-4">
-										{error.message || "An unexpected error occurred"}
+										Please check your internet connection or try again later.
 									</p>
-									<Button onClick={resetError} variant="outline" size="sm">
+									<Button
+										onClick={() => {
+											handleRetry();
+											resetError();
+										}}
+										variant="outline"
+										size="sm"
+									>
 										Try Again
 									</Button>
 								</div>

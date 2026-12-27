@@ -102,7 +102,7 @@ export function useNotePublishing(
 				setIsPublishing(true);
 
 				const publishPromises = Object.entries(noteDrafts)
-					.filter(([versionId, content]) => content && content.trim() !== "") // Filter out empty notes
+					.filter(([, content]) => content && content.trim() !== "") // Filter out empty notes
 					.filter(([versionId]) => noteStatuses[versionId] !== "published") // Filter out already published notes
 					.filter(
 						([versionId]) =>

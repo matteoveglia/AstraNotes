@@ -3,12 +3,15 @@ import "fake-indexeddb/auto";
 import { db } from "@/store/db";
 import { playlistStore, PlaylistRepository } from "@/store/playlist";
 import type { PlaylistEntity } from "@/store/playlist/types";
-import { createPlaylistServiceMock } from "@/test/utils/createPlaylistServiceMock";
 
-const { service: playlistService, mocks: playlistMocks } = vi.hoisted(() =>
-	createPlaylistServiceMock({
-		getPlaylistVersions: vi.fn(async () => []),
-	}),
+const { service: playlistService, mocks: playlistMocks } = await vi.hoisted(
+	async () => {
+		const { createPlaylistServiceMock } =
+			await import("@/test/utils/createPlaylistServiceMock");
+		return createPlaylistServiceMock({
+			getPlaylistVersions: vi.fn(async () => []),
+		});
+	},
 );
 
 const mockGetPlaylistVersions = playlistMocks.getPlaylistVersions;
@@ -59,7 +62,7 @@ describe("MainContent local-only init smoke test", () => {
 		expect(playlist).toBeTruthy();
 		expect(playlist!.id).toBe(playlistId);
 		expect(playlist!.versions?.length || 0).toBe(1);
-		expect(playlist.versions![0].id).toBe("v1");
+		expect(playlist!.versions![0].id).toBe("v1");
 		expect(playlist!.isLocalOnly).toBe(true);
 	});
 });

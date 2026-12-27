@@ -9,7 +9,7 @@
  * - Proper sync cancellation with cleanup warning
  */
 
-import React, { useState } from "react";
+import  { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
@@ -77,7 +77,7 @@ export function SyncPlaylistButton({
 			// Listen for sync events to update progress
 			const handleProgress = (data: any) =>
 				setSyncProgress(data.progress || { current: 2, total: 4 });
-			const handleCompleted = (data: any) => {
+			const handleCompleted = (_data: any) => {
 				setSyncProgress({ current: 4, total: 4 });
 				setSyncCompleted(true);
 			};

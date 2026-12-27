@@ -13,16 +13,6 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
-interface VersionDetails {
-	id: string;
-	assetName: string;
-	versionNumber: number;
-	description?: string;
-	assetType?: string;
-	publishedBy?: string;
-	publishedAt?: string;
-}
-
 interface VersionDetailsContentProps {
 	assetVersionId: string;
 	shouldOpenUpward: boolean;

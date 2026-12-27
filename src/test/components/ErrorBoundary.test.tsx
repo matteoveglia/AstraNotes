@@ -88,7 +88,7 @@ describe("ErrorBoundary", () => {
 		const user = userEvent.setup();
 
 		// Use a component that throws only once and allows error UI to render, keyed for remount
-		function ThrowOnce({ resetKey }: { resetKey: number }) {
+		function ThrowOnce({ resetKey: _resetKey }: { resetKey: number }) {
 			const [shouldThrow, setShouldThrow] = React.useState(true);
 			React.useEffect(() => {
 				if (shouldThrow) setTimeout(() => setShouldThrow(false), 10);

@@ -113,7 +113,10 @@ export class PlaylistSync extends SimpleEventEmitter implements SyncOperations {
 				},
 			} as PlaylistEvent);
 
-			const nameConflictCheck = await this.checkForFtrackNameConflict(playlist);
+			const existingFtrackId = playlist.ftrackId;
+			const nameConflictCheck = existingFtrackId
+				? { hasConflict: false }
+				: await this.checkForFtrackNameConflict(playlist);
 			if (nameConflictCheck.hasConflict) {
 				console.debug(
 					`[PlaylistSync] Pre-sync check found name conflict for: ${playlist.name}`,
@@ -150,7 +153,16 @@ export class PlaylistSync extends SimpleEventEmitter implements SyncOperations {
 			// 5. Create in ftrack (name is now validated)
 			let ftrackResponse;
 			try {
-				ftrackResponse = await this.createInFtrack(playlist);
+				ftrackResponse = existingFtrackId
+					? { id: existingFtrackId }
+					: await this.createInFtrack(playlist);
+				if (!existingFtrackId) {
+					// Preserve the acknowledged remote ID before uploading
+					// versions. A partial sync must retry this same playlist.
+					await this.repository.updatePlaylist(playlistId, {
+						ftrackId: ftrackResponse.id,
+					});
+				}
 			} catch (error) {
 				// Check if this is a name conflict
 				const parseResult = this.parseFtrackDuplicateError(error as Error);
@@ -184,21 +196,35 @@ export class PlaylistSync extends SimpleEventEmitter implements SyncOperations {
 
 			// 6. Get versions to sync
 			const versions = await this.repository.getPlaylistVersions(playlistId);
+			const existingVersions = existingFtrackId
+				? await this.ftrackService.getPlaylistVersions(existingFtrackId)
+				: [];
+			const existingVersionIds = new Set(
+				existingVersions.map((version) => version.id),
+			);
+			const versionIds = versions
+				.map((version) => version.id)
+				.filter((id) => !existingVersionIds.has(id));
 
-			// 7. Sync versions to ftrack if any exist
-			if (versions.length > 0) {
+			// 7. Sync only missing versions, so retrying cannot duplicate an
+			// already uploaded version or create a second server playlist.
+			if (versionIds.length > 0) {
 				console.log(
-					`[PlaylistSync] Syncing ${versions.length} versions to ftrack playlist: ${ftrackResponse.id}`,
+					`[PlaylistSync] Syncing ${versionIds.length} missing versions to ftrack playlist: ${ftrackResponse.id}`,
 				);
 
-				const versionIds = versions.map((v) => v.id);
 				const syncResponse = await this.ftrackService.addVersionsToPlaylist(
 					ftrackResponse.id,
 					versionIds,
 					playlist.type,
 				);
 
-				if (!syncResponse.success) {
+				if (
+					!syncResponse.success ||
+					syncResponse.playlistId !== ftrackResponse.id ||
+					syncResponse.failedVersionIds.length > 0 ||
+					versionIds.some((id) => !syncResponse.syncedVersionIds.includes(id))
+				) {
 					throw new Error(
 						syncResponse.error || "Failed to sync versions to ftrack",
 					);
@@ -552,7 +578,7 @@ export class PlaylistSync extends SimpleEventEmitter implements SyncOperations {
 			response = await this.ftrackService.createList(createRequest);
 		}
 
-		if (!response.success) {
+		if (!response.success || !response.id) {
 			throw new Error(
 				response.error || `Failed to create ${playlist.type} in ftrack`,
 			);

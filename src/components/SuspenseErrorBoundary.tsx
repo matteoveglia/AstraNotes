@@ -4,7 +4,7 @@
  * Provides better error handling, recovery options, and performance monitoring.
  */
 
-import React, { Component, type ErrorInfo, type ReactNode } from "react";
+import  { Component, type ErrorInfo, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { RefreshCw, AlertTriangle } from "lucide-react";
 

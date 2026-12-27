@@ -6,7 +6,7 @@
  * @component
  */
 
-import React, { useEffect, useRef, useState, forwardRef } from "react";
+import  { useEffect, useRef, useState, forwardRef } from "react";
 import {
 	Select,
 	SelectContent,

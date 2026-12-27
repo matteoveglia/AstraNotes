@@ -50,7 +50,7 @@ interface PlaylistCreationState {
 // Note: ftrackPlaylistService is used directly where needed; no local alias required
 
 export const usePlaylistCreationStore = create<PlaylistCreationState>(
-	(set, get) => ({
+	(set, _get) => ({
 		// Initial state
 		isCreating: false,
 		createError: null,

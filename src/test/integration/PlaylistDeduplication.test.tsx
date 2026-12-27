@@ -1,28 +1,22 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { renderHook, act, waitFor } from "@testing-library/react";
-import type { Playlist, CreatePlaylistRequest } from "@/types";
-import { createPlaylistServiceMock } from "@/test/utils/createPlaylistServiceMock";
+import { renderHook, act } from "@testing-library/react";
 import { db } from "@/store/db";
 import { TestDataFactory } from "@/test/utils/testHelpers";
 
-const { service: playlistService, mocks: playlistMocks } = vi.hoisted(() =>
-	createPlaylistServiceMock({
-		getPlaylists: vi.fn(async () => []),
-		getLists: vi.fn(async () => []),
-	}),
+const { service: playlistService, mocks: playlistMocks } = await vi.hoisted(
+	async () => {
+		const { createPlaylistServiceMock } =
+			await import("@/test/utils/createPlaylistServiceMock");
+		return createPlaylistServiceMock({
+			getPlaylists: vi.fn(async () => []),
+			getLists: vi.fn(async () => []),
+		});
+	},
 );
 
 const mockGetPlaylists = playlistMocks.getPlaylists;
 const mockGetLists = playlistMocks.getLists;
 const mockGetPlaylistVersions = playlistMocks.getPlaylistVersions;
-
-const { service: ftrackPlaylistServiceMock, mocks: ftrackPlaylistMocks } =
-	vi.hoisted(() =>
-		createPlaylistServiceMock({
-			getPlaylists: vi.fn(async () => []),
-			getLists: vi.fn(async () => []),
-		}),
-	);
 
 vi.mock("@/services/client", () => ({
 	playlistClient: vi.fn(() => playlistService),
@@ -35,7 +29,7 @@ vi.mock("@/services/ftrack/FtrackNoteService", () => ({
 }));
 
 vi.mock("@/services/ftrack/FtrackPlaylistService", () => ({
-	ftrackPlaylistService: ftrackPlaylistServiceMock,
+	ftrackPlaylistService: playlistService,
 }));
 
 // Mock project store to provide selectedProjectId for reset method
@@ -59,14 +53,10 @@ describe("Playlist Deduplication Integration Tests", () => {
 		mockGetPlaylists.mockReset();
 		mockGetLists.mockReset();
 		mockGetPlaylistVersions.mockReset();
-		ftrackPlaylistMocks.getPlaylists.mockReset();
-		ftrackPlaylistMocks.getLists.mockReset();
 
 		mockGetPlaylists.mockResolvedValue([]);
 		mockGetLists.mockResolvedValue([]);
 		mockGetPlaylistVersions.mockResolvedValue([]);
-		ftrackPlaylistMocks.getPlaylists.mockResolvedValue([]);
-		ftrackPlaylistMocks.getLists.mockResolvedValue([]);
 	});
 
 	afterEach(async () => {
@@ -249,8 +239,7 @@ describe("Playlist Deduplication Integration Tests", () => {
 				name: "Ftrack Version", // Different name
 			});
 
-			ftrackPlaylistMocks.getPlaylists.mockResolvedValue([ftrackPlaylist]);
-			ftrackPlaylistMocks.getLists.mockResolvedValue([]);
+			mockGetPlaylists.mockResolvedValue([ftrackPlaylist]);
 
 			// Import store and get direct access to store methods
 			const { usePlaylistsStore } = await import("@/store/playlistsStore");
@@ -292,8 +281,7 @@ describe("Playlist Deduplication Integration Tests", () => {
 				}),
 			];
 
-			ftrackPlaylistMocks.getPlaylists.mockResolvedValue(ftrackPlaylists);
-			ftrackPlaylistMocks.getLists.mockResolvedValue([]);
+			mockGetPlaylists.mockResolvedValue(ftrackPlaylists);
 
 			// Import store and get direct access to store methods
 			const { usePlaylistsStore } = await import("@/store/playlistsStore");
@@ -385,8 +373,7 @@ describe("Playlist Deduplication Integration Tests", () => {
 				}),
 			);
 
-			ftrackPlaylistMocks.getPlaylists.mockResolvedValue(ftrackPlaylists);
-			ftrackPlaylistMocks.getLists.mockResolvedValue([]);
+			mockGetPlaylists.mockResolvedValue(ftrackPlaylists);
 
 			// Import store and get direct access to store methods
 			const { usePlaylistsStore } = await import("@/store/playlistsStore");
@@ -468,8 +455,7 @@ describe("Playlist Deduplication Integration Tests", () => {
 				}),
 			];
 
-			ftrackPlaylistMocks.getPlaylists.mockResolvedValue(ftrackPlaylists);
-			ftrackPlaylistMocks.getLists.mockResolvedValue([]);
+			mockGetPlaylists.mockResolvedValue(ftrackPlaylists);
 
 			// Import store and get direct access to store methods
 			const { usePlaylistsStore } = await import("@/store/playlistsStore");
@@ -516,10 +502,7 @@ describe("Playlist Deduplication Integration Tests", () => {
 	describe("Error Handling", () => {
 		it.skip("should handle service errors gracefully during playlist loading", async () => {
 			// Mock ftrack service to throw an error
-			ftrackPlaylistMocks.getPlaylists.mockRejectedValueOnce(
-				new Error("Ftrack service error"),
-			);
-			ftrackPlaylistMocks.getLists.mockResolvedValue([]);
+			mockGetPlaylists.mockRejectedValueOnce(new Error("Ftrack service error"));
 
 			// Reset modules to ensure fresh store instance
 			vi.resetModules();

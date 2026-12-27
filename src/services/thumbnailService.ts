@@ -293,7 +293,7 @@ async function fetchThumbnailPromise(
 export async function fetchThumbnail(
 	componentId: string | null | undefined,
 	session: Session,
-	options: ThumbnailOptions = {},
+	_options: ThumbnailOptions = {},
 	versionId?: string,
 ): Promise<string | null> {
 	if (!componentId) {

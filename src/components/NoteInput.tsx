@@ -326,7 +326,7 @@ export const NoteInput: React.FC<NoteInputProps> = ({
 
 	// Add global document-level handlers for better drag event capture
 	useEffect(() => {
-		const handleDocumentDragEnd = (e: DragEvent) => {
+		const handleDocumentDragEnd = (_e: DragEvent) => {
 			// Reset all drag states when dragging ends anywhere in the document
 			dragCountRef.current = 0;
 			setIsDraggingOver(false);
@@ -478,14 +478,6 @@ export const NoteInput: React.FC<NoteInputProps> = ({
 	);
 
 	// Function to prepare content for ftrack
-	const prepareContentForFtrack = (content: string) => {
-		// First use the editor's method if available
-		if (markdownEditorRef.current) {
-			return markdownEditorRef.current.processContentForFtrack(content);
-		}
-		// Fallback implementation
-		return content.replace(/\n/g, "\n\n");
-	};
 
 	const getStatusColor = () => {
 		if (selected) return "bg-blue-500 hover:bg-blue-600"; // Blue for selected

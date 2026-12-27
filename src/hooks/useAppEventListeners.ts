@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, type MutableRefObject } from "react";
 import type { Playlist } from "@/types";
 import { playlistStore } from "@/store/playlist";
 import { useProjectStore } from "@/store/projectStore";
@@ -7,7 +7,7 @@ interface UseAppEventListenersParams {
 	handlePlaylistSelect: (playlistId: string) => void;
 	playlists: Playlist[];
 	setLocalPlaylists: (playlists: Playlist[]) => void;
-	loadedVersionsRef: React.MutableRefObject<Record<string, boolean>>;
+	loadedVersionsRef: MutableRefObject<Record<string, boolean>>;
 	setLoadingVersions: (loading: boolean) => void;
 	loadPlaylistsWithLists: (projectId?: string | null) => Promise<void>;
 }

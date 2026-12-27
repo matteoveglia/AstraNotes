@@ -2,7 +2,6 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { playlistStore } from "@/store/playlist";
 import type { Playlist, AssetVersion, CreatePlaylistRequest } from "@/types";
 import { db } from "@/store/db";
-import { ftrackPlaylistService } from "@/services/ftrack/FtrackPlaylistService";
 import { ftrackNoteService } from "@/services/ftrack/FtrackNoteService";
 
 // Mock ftrack services
@@ -27,7 +26,6 @@ vi.mock("@/store/playlistsStore", () => {
 		usePlaylistsStore: mockUIStore,
 	};
 });
-const mockPlaylists: Playlist[] = [];
 
 describe("Playlist Store Integration Tests", () => {
 	const sampleFtrackPlaylist: Playlist = {

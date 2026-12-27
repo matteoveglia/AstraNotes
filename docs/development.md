@@ -4,9 +4,9 @@ This document describes how to set up the development environment and build Astr
 
 ## Prerequisites
 
-- [Node.js](https://nodejs.org/) (v18.x or later)
-- [PNPM](https://pnpm.io/) (v9.x or later)
-- [Rust](https://www.rust-lang.org/tools/install) (latest stable)
+- [Node.js](https://nodejs.org/) 22.24.0 (the CI/release toolchain pin; other supported Node versions are specified by `engines` in `package.json`).
+- [pnpm](https://pnpm.io/) at the exact `packageManager` version in `package.json`.
+- [Rust](https://www.rust-lang.org/tools/install) 1.97.0 (the current minimum declared in `src-tauri/Cargo.toml`).
 - [Tauri v2](https://tauri.app/start/prerequisites/)
 
 ## Setup
@@ -19,13 +19,13 @@ This document describes how to set up the development environment and build Astr
 
 2. Install dependencies:
    ```bash
-   pnpm install
+   pnpm install --frozen-lockfile
    ```
 
-3. Create a `.env` file with your Sentry DSN (optional for error tracking):
+3. Optional: configure your own Sentry DSNs if you explicitly want error reporting. No `.env` file is required to build or run, and empty DSNs leave reporting disabled:
    ```bash
    cp .env.example .env
-   # Edit .env with your values
+   # Leave both Sentry DSNs blank unless you want error reporting
    ```
 
 4. Start the development server:
@@ -44,16 +44,18 @@ This document describes how to set up the development environment and build Astr
 
 AstraNotes uses a custom build script for building platform-specific binaries:
 
+The published installer targets are macOS arm64 (Apple Silicon) and Windows x64. Compile checks in maintenance CI do not replace an installed-app smoke test.
+
 ### macOS (Apple Silicon):
 ```bash
 pnpm tauri:build:mac
 ```
-### macOS (Universal) - Not Tested:
+### macOS (Universal, untested local experiment; not a published target):
 ```bash
 pnpm tauri:build:macuniversal
 ```
 
-### Windows:
+### Windows (x64):
 ```bash
 pnpm tauri:build:win
 ```

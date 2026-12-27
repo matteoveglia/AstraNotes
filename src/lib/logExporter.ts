@@ -76,7 +76,7 @@ function captureLog(level: string, args: any[]) {
 		} else {
 			try {
 				message = JSON.stringify(args[0]);
-			} catch (e) {
+			} catch {
 				message = String(args[0]);
 			}
 		}
@@ -112,7 +112,7 @@ function formatLogEntry(entry: LogEntry): string {
 					return String(arg);
 				})
 				.join(" ");
-		} catch (e) {
+		} catch {
 			argsStr = "[Error serializing arguments]";
 		}
 	}

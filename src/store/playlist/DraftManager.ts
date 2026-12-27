@@ -4,6 +4,7 @@
  * Manages note status and content persistence tied to stable playlist UUIDs.
  */
 
+import { restoreStoredAttachment } from "./attachmentPersistence";
 import { ftrackNoteService } from "@/services/ftrack/FtrackNoteService";
 import type { PlaylistRepository } from "./PlaylistRepository";
 import type { DraftOperations } from "./types";
@@ -101,18 +102,20 @@ export class DraftManager implements DraftOperations {
 		}
 
 		// 2. Get attachments for the version
-		const attachments = (await this.repository.getAttachmentsForVersion(
-			playlistId,
-			versionId,
-		)) as any;
+		const attachments = (
+			await this.repository.getAttachmentsForVersion(playlistId, versionId)
+		).map(restoreStoredAttachment);
 
 		// 3. Call the ftrack API to publish the note
-		await ftrackNoteService.publishNoteWithAttachmentsAPI(
+		const noteId = await ftrackNoteService.publishNoteWithAttachmentsAPI(
 			versionId,
 			version.draftContent,
-			attachments as any,
+			attachments,
 			version.labelId,
 		);
+		if (!noteId) {
+			throw new Error("Could not publish the note; the draft was retained.");
+		}
 
 		// 4. Update the local status to "published"
 		await this.repository.updateVersion(playlistId, versionId, {

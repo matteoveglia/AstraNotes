@@ -4,7 +4,7 @@ import { TopBar } from "./components/TopBar";
 import { PlaylistPanel } from "./components/PlaylistPanel";
 import { OpenPlaylistsBar } from "./components/OpenPlaylistsBar";
 import { MainContent } from "./components/MainContent";
-import type { Playlist, AssetVersion } from "@/types";
+import type { Playlist } from "@/types";
 import { useWhatsNew } from "./hooks/useWhatsNew";
 
 import { usePlaylistsStore } from "./store/playlistsStore";

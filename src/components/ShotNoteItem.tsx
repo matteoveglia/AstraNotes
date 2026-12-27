@@ -13,8 +13,6 @@ import { NoteLabelPill } from "./NoteLabelPill";
 import { BorderTrail } from "@/components/ui/border-trail";
 import {
 	Loader2,
-	Paperclip,
-	Download,
 	Image as ImageIcon,
 	FileText,
 	File,

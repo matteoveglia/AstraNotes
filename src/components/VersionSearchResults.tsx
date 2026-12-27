@@ -11,7 +11,6 @@ import { searchVersionsSuspense } from "@/services/versionSearchService";
 import { useProjectStore } from "@/store/projectStore";
 import type { AssetVersion } from "@/types";
 import { Checkbox } from "@/components/ui/checkbox";
-import { cn } from "@/lib/utils";
 
 interface SearchResultsProps {
 	searchTerm: string;

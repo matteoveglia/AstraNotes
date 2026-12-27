@@ -71,15 +71,15 @@ After then, I will only push security updates and critical bug fixes.
 
 ### Requirements
 
-- Windows 10/11 or macOS 10.13+
-- [ftrack](https://www.ftrack.com/) credentials (API key, server URL, and user)
+- Windows 10 or 11 on x64, or macOS 11 or later on Apple Silicon (arm64), for the distributed installers. These are platform requirements, not an assertion that every OS version has been runtime-tested.
+- [ftrack](https://www.ftrack.com/) credentials (API key, server URL, and user) for live mode; the bundled demo mode does not require an ftrack account.
 
 ### Download
 
 Download the latest release for your platform:
 
-- [Windows Installer (.msi)](https://github.com/matteoveglia/AstraNotes/releases/latest)
-- [macOS App (.dmg)](https://github.com/matteoveglia/AstraNotes/releases/latest)
+- [Windows x64 Installer (.msi)](https://github.com/matteoveglia/AstraNotes/releases/latest)
+- [macOS Apple Silicon App (.dmg)](https://github.com/matteoveglia/AstraNotes/releases/latest)
 
 ### macOS Gatekeeper
 
@@ -130,9 +130,7 @@ AstraNotes logs can be exported from the Settings panel for troubleshooting.
 
 ### VirusTotal Scan
 
-AstraNotes has been scanned with VirusTotal to ensure it's free from malware and other security threats.
-
-You can view the scan results here, for release v0.16.1.
+The linked VirusTotal scans are historical results for the specific v0.16.1 release files below. They do not establish the security of other versions or guarantee that a file is free of vulnerabilities.
 
 #### Windows
 - **File Hash**: 8b4c881e986d68458cb01828df2da26bb8c03ad02259dab26de96fcf62f9bcc7
@@ -142,7 +140,6 @@ You can view the scan results here, for release v0.16.1.
 - **File Hash**: 8b32bcccdafe5b24362b06097bdbb2fe40e78dba69ce579a048d112ce76d4349
 - **Scan Results**: [View on VirusTotal](https://www.virustotal.com/gui/file/8b32bcccdafe5b24362b06097bdbb2fe40e78dba69ce579a048d112ce76d4349/detection)
 
-We are committed to providing a secure application and regularly scan our releases to ensure your safety.
 
 ## Credits
 

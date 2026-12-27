@@ -27,9 +27,7 @@ This file contains the main Tauri setup function (`run`).
 This file serves as the entry point for the Tauri backend process.
 
 - **`main()`**:
-    - Loads environment variables from a `.env` file in development mode using `dotenv::dotenv().ok()`.
-    - Reads the Sentry DSN (Data Source Name) from the `.env` file (required). It parses the `.env` file content directly using `include_str!` to find the `SENTRY_TAURI` key.
-    - Initializes the Sentry client for error reporting using the DSN and automatically configured release name.
+    - Optionally initializes Sentry using the DSN and automatically configured release name. The build script reads `SENTRY_TAURI` from the environment or the optional project `.env` file (the environment takes precedence), embedding only the DSN. Missing, blank, or invalid configuration disables error reporting without preventing app startup.
     - Calls `app_lib::run()` from `lib.rs` to start the Tauri application.
 
 ## Store Architecture (`src/store`)

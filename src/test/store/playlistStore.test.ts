@@ -1,7 +1,6 @@
 import { describe, it, expect, beforeAll, beforeEach, vi } from "vitest";
 import { usePlaylistsStore } from "@/store/playlistsStore";
 import { createMockPlaylist } from "@/test/utils";
-import { createPlaylistServiceMock } from "@/test/utils/createPlaylistServiceMock";
 
 const {
 	service: playlistService,
@@ -14,7 +13,11 @@ const {
 		createList: mockCreateList,
 		getProjects: mockGetProjects,
 	},
-} = vi.hoisted(() => createPlaylistServiceMock());
+} = await vi.hoisted(async () => {
+	const { createPlaylistServiceMock } =
+		await import("@/test/utils/createPlaylistServiceMock");
+	return createPlaylistServiceMock();
+});
 
 vi.mock("@/services/client", () => ({
 	playlistClient: vi.fn(() => playlistService),

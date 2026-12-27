@@ -3,6 +3,7 @@ const js = require("@eslint/js");
 const globals = require("globals");
 const tsPlugin = require("@typescript-eslint/eslint-plugin");
 const tsParser = require("@typescript-eslint/parser");
+const reactHooks = require("eslint-plugin-react-hooks");
 
 module.exports = [
 	// Include ESLint's recommended settings
@@ -26,6 +27,7 @@ module.exports = [
 		},
 		plugins: {
 			"@typescript-eslint": tsPlugin,
+			"react-hooks": reactHooks,
 		},
 		rules: {
 			"no-unused-vars": "off",
@@ -37,6 +39,8 @@ module.exports = [
 				},
 			],
 			"no-prototype-builtins": "off",
+			"react-hooks/rules-of-hooks": "error",
+			"react-hooks/exhaustive-deps": "warn",
 		},
 	},
 	{
@@ -52,6 +56,8 @@ module.exports = [
 			"no-undef": "off",
 			"no-unused-vars": "off",
 			"no-prototype-builtins": "off",
+			"react-hooks/rules-of-hooks": "error",
+			"react-hooks/exhaustive-deps": "warn",
 		},
 	},
 	{

@@ -33,7 +33,7 @@ vi.mock("@/components/ui/select", () => ({
 			{children}
 		</select>
 	),
-	SelectTrigger: ({ children, ...props }: any) => <>{children}</>,
+	SelectTrigger: ({ children, ..._props }: any) => <>{children}</>,
 	SelectContent: ({ children }: any) => <>{children}</>,
 	SelectItem: ({ value, children, ...props }: any) => (
 		<option value={value} {...props}>

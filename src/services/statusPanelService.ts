@@ -46,9 +46,6 @@ const entityToCacheKeys = new Map<string, Set<string>>();
 /**
  * Creates a cache key for the status panel data
  */
-function createCacheKey(assetVersionId: string, parentId?: string): string {
-	return `${assetVersionId}:${parentId || "none"}`;
-}
 
 /**
  * Registers a cache key as dependent on specific entity IDs

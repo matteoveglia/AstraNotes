@@ -9,7 +9,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { NoteInput } from "@/components/NoteInput";
 import type { AssetVersion, NoteStatus } from "@/types";
 import { motion } from "motion/react";
-import { ThumbnailPreview } from "@/features/versions/components/ThumbnailPreview";
 import { ThumbnailSuspense } from "@/components/ui/ThumbnailSuspense";
 import type { Attachment } from "@/components/NoteAttachments";
 
@@ -55,7 +54,7 @@ export const VersionItem: React.FC<VersionItemProps> = ({
 	initialAttachments = [],
 	// Legacy props for backward compatibility
 	thumbnailUrl,
-	thumbnailLoading = false,
+	thumbnailLoading: _thumbnailLoading = false,
 }) => {
 	const [localAttachments, setLocalAttachments] =
 		useState<Attachment[]>(initialAttachments);

@@ -179,7 +179,7 @@ export class StatusMappingHelper {
 	private static async getStatusesForWorkflowSchema(
 		session: any,
 		workflowSchemaId: string,
-		allStatuses: Status[],
+		_allStatuses: Status[],
 	): Promise<Status[]> {
 		try {
 			const workflowSchemaQuery = await session.query(

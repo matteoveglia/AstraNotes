@@ -23,7 +23,7 @@ interface ReleaseNotesContentProps {
  */
 function ReleaseNotesContent({
 	appVersion,
-	onRetry,
+	onRetry: _onRetry,
 }: ReleaseNotesContentProps) {
 	// This will throw a promise if fetch is loading (Suspense will catch it)
 	const release = fetchReleaseDataSuspense();
@@ -111,30 +111,6 @@ function ReleaseNotesLoading() {
 /**
  * Error fallback for release notes
  */
-function ReleaseNotesError({
-	onRetry,
-	error,
-}: {
-	onRetry?: () => void;
-	error?: Error;
-}) {
-	return (
-		<div className="text-center space-y-4 py-8">
-			<div className="text-muted-foreground">
-				<h3 className="font-medium mb-2">Failed to load release notes</h3>
-				<p className="text-sm">
-					{error?.message ||
-						"Please check your internet connection or try again later."}
-				</p>
-			</div>
-			{onRetry && (
-				<Button onClick={onRetry} variant="outline" size="sm">
-					Try Again
-				</Button>
-			)}
-		</div>
-	);
-}
 
 /**
  * Suspense-wrapped release notes component

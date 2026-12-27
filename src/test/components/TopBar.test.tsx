@@ -4,14 +4,14 @@ import { TopBar } from "@/components/TopBar";
 
 // Mock WhatsNewModal component
 vi.mock("@/components/WhatsNewModal", () => ({
-	WhatsNewModal: ({ autoShow, onModalShouldClose }: any) => (
+	WhatsNewModal: ({ autoShow: _autoShow, onModalShouldClose: _onModalShouldClose }: any) => (
 		<div data-testid="whats-new-modal" />
 	),
 }));
 
 // Mock SettingsModal component
 vi.mock("@/components/SettingsModal", () => ({
-	SettingsModal: ({ onLoadPlaylists, onCloseAllPlaylists }: any) => (
+	SettingsModal: ({ onLoadPlaylists: _onLoadPlaylists, onCloseAllPlaylists: _onCloseAllPlaylists }: any) => (
 		<button data-testid="settings-modal" aria-label="settings">
 			Settings
 		</button>
@@ -20,7 +20,7 @@ vi.mock("@/components/SettingsModal", () => ({
 
 // Mock ProjectSelector component
 vi.mock("@/components/ProjectSelector", () => ({
-	ProjectSelector: ({ onProjectChange }: any) => (
+	ProjectSelector: ({ onProjectChange: _onProjectChange }: any) => (
 		<div data-testid="project-selector">Project Selector</div>
 	),
 }));
